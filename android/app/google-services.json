@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "44970746326",
+    "project_id": "chispudo-5a5f3",
+    "storage_bucket": "chispudo-5a5f3.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:44970746326:android:85e67246387f89f02e8477",
+        "android_client_info": {
+          "package_name": "com.deschispudo.ivc"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "44970746326-nqcv3noc61pf8od659bb2dvj0uhu4c52.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_ZRsFH5LXG8nhwJsc2M29Jvx4NPpLJgo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "44970746326-nqcv3noc61pf8od659bb2dvj0uhu4c52.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:flutter_credit_card/credit_card_model.dart';
+//import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/balance_model.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
@@ -14,13 +15,15 @@ import 'package:planck/src/services/market_service.dart';
 import 'package:planck/src/services/payment_service.dart';
 import 'package:planck/src/widgets/credit_card/CreditCardWidget.dart';
 
+import '../../models/confirmPayment_model.dart';
+import '../../services/pdfGenerator.dart';
+//import 'package:planck/src/widgets/credit_card/credit_card_model.dart';
+
 class CartSummaryController extends ChangeNotifier {
   final MarketService marketService = MarketService();
 
   final List<CartSummaryModel> _summaries = [];
-
   double _money = 0.0;
-
   double get money => _money;
 
   set money(double money) {
@@ -80,14 +83,14 @@ class CartSummaryController extends ChangeNotifier {
 
   AddressModel? _address;
 
-  Future<bool> buy(int typePayment) async {
+  Future<bool> buy(int typePayment, int? traceId) async {
     if (_address == null) {
       _summaries.clear();
       return false;
     }
     inAsyncCall = true;
     for (var cartSummary in _summaries) {
-      await marketService.buy(cartSummary, _address!, typePayment);
+      await marketService.buy(cartSummary, _address!, typePayment, traceId!);
     }
     await DBProvider.db.deleteAllProduct();
     inAsyncCall = false;
@@ -112,10 +115,11 @@ class CartSummaryController extends ChangeNotifier {
 
   final PaymentService paymentService = PaymentService();
 
-  Future<bool> makePayment(
+  Future<ConfirmPaymentResponse> makePayment(
       {required BuildContext context,
       required double money,
       required String currency}) async {
+    ConfirmPaymentResponse paymentResponse = ConfirmPaymentResponse();
     try {
       inAsyncCall = true;
       // final navigator = Navigator.of(context);
@@ -124,22 +128,18 @@ class CartSummaryController extends ChangeNotifier {
           await paymentService.payment(products, money, currency);
 
       if (paymentIntentData != null &&
-              paymentIntentData.containsKey('response') &&
-              context.mounted
-          // &&paymentIntentData.containsKey('id')
-          ) {
-        // Map<String, dynamic> response = paymentIntentData['response'];
+          paymentIntentData.containsKey('response') &&
+          context.mounted &&
+          paymentIntentData.containsKey('id')) {
+        paymentResponse =
+            await displayPaymentSheet(context, paymentIntentData['id'], money);
 
-        // await Stripe.instance.initPaymentSheet(
-        //   paymentSheetParameters: SetupPaymentSheetParameters(
-        //     merchantDisplayName: kNameApp,
-        //     customerId: response['customer'],
-        //     paymentIntentClientSecret: response['client_secret'],
-        //     customerEphemeralKeySecret: response['ephemeralKey'],
-        //   ),
-        // );
-        //return paymentIntentData['id'];
-        return await displayPaymentSheet(context, paymentIntentData['id']);
+        if (!paymentResponse.isPaymentSuccessful()!) {
+          paymentResponse.success = false;
+          paymentResponse.traceId = null;
+        }
+
+        return paymentResponse;
       } else {
         inAsyncCall = false;
       }
@@ -149,14 +149,18 @@ class CartSummaryController extends ChangeNotifier {
         print("CartSummaryController makePayment :$error");
       }
     }
-    return false;
+
+    paymentResponse.success = false;
+    paymentResponse.traceId = null;
+    return paymentResponse;
   }
 
-  Future<bool> displayPaymentSheet(BuildContext context, int paymentId) async {
-    Completer<bool> completer = Completer<bool>();
-    try {
-      //await Stripe.instance.presentPaymentSheet();
+  Future<ConfirmPaymentResponse> displayPaymentSheet(
+      BuildContext context, int paymentId, double money) async {
+    Completer<CreditCardModel?> completer = Completer<CreditCardModel?>();
+    ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
 
+    try {
       await Navigator.push(
         context,
         MaterialPageRoute(
@@ -165,22 +169,34 @@ class CartSummaryController extends ChangeNotifier {
         ),
       );
 
-      final isValid = await completer.future;
+      final creditCardModel = await completer.future;
 
-      if (isValid == true) {
-        return await paymentService.confirm(paymentId);
+      if (creditCardModel != null) {
+        confirmPaymentResponse =
+            await paymentService.confirm(paymentId, creditCardModel, money);
+
+        if (!confirmPaymentResponse.isPaymentSuccessful()!) {
+          confirmPaymentResponse.success = false;
+          confirmPaymentResponse.traceId = null;
+        } else {
+          if (context.mounted) {
+            generateReceiptInBackground(
+                money,
+                creditCardModel.cardHolderName,
+                creditCardModel.cardNumber,
+                confirmPaymentResponse.retrievalRefNo!,
+                confirmPaymentResponse.authIdResponse!,
+                confirmPaymentResponse.traceId!,
+                context);
+          }
+        }
+
+        return confirmPaymentResponse;
       }
     } on Exception catch (error) {
-      if (error is StripeException) {
-        if (kDebugMode) {
-          print(
-              "CartSummaryController displayPaymentSheet error from Stripe :$error");
-        }
-      } else {
-        if (kDebugMode) {
-          print(
-              "CartSummaryController displayPaymentSheet error Unforeseen :$error");
-        }
+      if (kDebugMode) {
+        print(
+            "CartSummaryController displayPaymentSheet error Unforeseen :$error");
       }
     } catch (error) {
       if (kDebugMode) {
@@ -189,7 +205,36 @@ class CartSummaryController extends ChangeNotifier {
     } finally {
       inAsyncCall = false;
     }
+
     paymentService.cancel(paymentId);
-    return false;
+
+    confirmPaymentResponse.success = false;
+    confirmPaymentResponse.traceId = null;
+    return confirmPaymentResponse;
+  }
+
+  void generateReceiptInBackground(
+      double amount, // Monto de
+      String cardHolderName, // N
+      String cardNumber, //enmasc
+      String retrievalRefNo, // N
+      String authIdResponse, // N
+      int systemsTraceNo, // N
+      BuildContext context) async {
+    final pdfGenerator = PdfGenerator();
+
+    // Lanza el proceso asíncrono sin bloquear el flujo
+    await Future.microtask(() async {
+      await pdfGenerator.askToDownloadPdf(
+          'NeoNet',
+          amount,
+          cardHolderName, // Pasa el nombre real del cliente
+          cardNumber,
+          retrievalRefNo,
+          authIdResponse,
+          '20240528',
+          systemsTraceNo,
+          context);
+    });
   }
 }

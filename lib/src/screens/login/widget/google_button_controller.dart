@@ -42,6 +42,8 @@ class GoogleButtonController extends ChangeNotifier {
       if (user.addresses.isNotEmpty) {
         await DBProvider.db.createAddress(user.addresses.first);
       }
+      // Clear any local cart items to avoid inheriting a previous session's cart
+      await DBProvider.db.deleteAllProduct();
       prefs.user = user;
       prefs.token = user.token;
       return user;

@@ -33,7 +33,7 @@ class SignupScreen extends StatelessWidget {
                       child: Column(
                         children: [
                           const SizedBox(height: kDefaultPadding * 3),
-                          Image.asset("assets/screen/icon.png", height: 105),
+                          Image.asset("assets/screen/initicon.png", height: 105),
                           const SizedBox(height: kDefaultPadding * 1.3),
                           const TabsButton(isPageSignin: false),
                           const SizedBox(height: kDefaultPadding * 1.3),

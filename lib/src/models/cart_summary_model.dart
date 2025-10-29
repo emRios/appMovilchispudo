@@ -35,4 +35,20 @@ class CartSummaryModel {
         "orderedAt": DateTime.now().toString().split(' ')[0],
         "payment": payment
       });
+
+  Object toHttpBodyPaymentBuy(AddressModel address, int payment, int traceId) =>
+      jsonEncode({
+        "store": {"id": fee.storeId},
+        "note": address.alias.trim(),
+        "address": address.address.trim(),
+        "products": List<dynamic>.from(products.map((x) => x.toJson())),
+        "location": address.location.toJson(),
+        "total": double.parse(total.toStringAsFixed(kCoinDecimals)),
+        "deliveryFee":
+            double.parse(fee.deliveryfee.toStringAsFixed(kCoinDecimals)),
+        //Date in the client's time zone.
+        "orderedAt": DateTime.now().toString().split(' ')[0],
+        "payment": payment,
+        "traceId": traceId
+      });
 }

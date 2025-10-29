@@ -8,6 +8,8 @@ import 'package:planck/src/screens/main/tab_main_screen.dart';
 import 'package:planck/src/screens/manager/requests/requests_screen.dart';
 import 'package:planck/src/screens/recover/recover_screen.dart';
 import 'package:planck/src/widgets/primary_button.dart';
+import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
+import 'package:provider/provider.dart';
 
 class SigninButton extends StatelessWidget {
   const SigninButton(
@@ -34,6 +36,8 @@ class SigninButton extends StatelessWidget {
 
         UserModel? userLogin = await accessController.signin();
         if (userLogin != null) {
+          // Refresh cart badge after login and local cart clear
+          Provider.of<IconCartController>(context, listen: false).count();
           MaterialPageRoute route;
           if (userLogin.roles.contains(TypesRol.deliveryman)) {
             route = MaterialPageRoute(

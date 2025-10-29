@@ -30,8 +30,7 @@ class AboutScreen extends StatelessWidget {
                     onTap: () {
                       goToUrl('https://udemy.planck.biz/lili');
                     },
-                    child: Image.asset("assets/screen/icon.png", height: 200),
-                  ),
+                                          child: Image.asset("assets/screen/initicon.png", height: 200),                  ),
                   const SizedBox(height: kDefaultPadding * 3),
                   PrimaryButton(
                     icon: Icons.download,

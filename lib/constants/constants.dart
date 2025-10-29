@@ -21,8 +21,10 @@ const kImageClientDefault =
 const kImageCategoryAll =
     'https://firebasestorage.googleapis.com/v0/b/resources-a24a1.appspot.com/o/category%2F113.png?alt=media';
 
-const kSokect = 'http://192.168.1.26:3000'; //'http://34.122.223.12';
-const kDomain = 'http://192.168.1.26:3000/api/'; //'http://34.122.223.12/api/';
+//'http://192.168.1.26:3000'; //
+//'http://192.168.1.26:3000/api/'; //
+const kSokect = 'http://192.168.0.4:3000'; // 'http://34.122.223.12';
+const kDomain = 'http://192.168.0.4:3000/api/'; // 'http://34.122.223.12/api/';
 
 const kCountryCode = 'GT';
 const kCoin = 'GTQ';

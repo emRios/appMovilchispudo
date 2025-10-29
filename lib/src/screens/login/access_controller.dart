@@ -59,6 +59,8 @@ class AccessController with ChangeNotifier {
     if (user.addresses.isNotEmpty) {
       await DBProvider.db.createAddress(user.addresses.first);
     }
+    // Clear any local cart items to avoid inheriting a previous session's cart
+    await DBProvider.db.deleteAllProduct();
     prefs.user = user;
     prefs.token = user.token;
     return user;
@@ -75,10 +77,11 @@ class AccessController with ChangeNotifier {
     if (decodedResp.containsKey('user')) {
       UserModel user = UserModel.fromJson(decodedResp['user']);
       if (user.addresses.isNotEmpty) {
-        inAsyncCall = true;
         await DBProvider.db.createAddress(user.addresses.first);
         inAsyncCall = false;
       }
+      // Clear any local cart items to start fresh after signup
+      await DBProvider.db.deleteAllProduct();
       prefs.user = user;
       prefs.token = user.token;
       return CodeError.none;

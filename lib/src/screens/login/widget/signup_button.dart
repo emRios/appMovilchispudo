@@ -6,6 +6,7 @@ import 'package:planck/src/screens/login/login_controller.dart';
 import 'package:planck/src/screens/main/tab_main_screen.dart';
 import 'package:planck/src/widgets/primary_button.dart';
 import 'package:provider/provider.dart';
+import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
 
 class SignupButton extends StatelessWidget {
   const SignupButton(
@@ -37,6 +38,8 @@ class SignupButton extends StatelessWidget {
 
         switch (codeError) {
           case CodeError.none:
+            // Refresh cart badge after signup and local cart clear
+            Provider.of<IconCartController>(context, listen: false).count();
             navigator.pushAndRemoveUntil(
                 MaterialPageRoute(builder: (context) => const TabMainScreen()),
                 (Route<dynamic> route) {

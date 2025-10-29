@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_credit_card/credit_card_brand.dart';
 import 'package:flutter_credit_card/flutter_credit_card.dart';
 import 'package:planck/src/common//credit_card_validator.dart'; // Ajusta el path según tu estructura de archivos
+//import 'package:planck/src/widgets/credit_card/credit_card_model.dart';
 
 class CreditCard extends StatefulWidget {
-  final Completer<bool> completer;
+  //final Completer<bool> completer;
+  final Completer<CreditCardModel?> completer;
 
   const CreditCard({super.key, required this.completer});
 
@@ -48,7 +50,7 @@ class CreditCardView extends State<CreditCard> {
           onPressed: () {
             if (!widget.completer.isCompleted) {
               widget.completer
-                  .complete(false); // Indica que la validación no fue exitosa
+                  .complete(null); // Indica que la validación no fue exitosa
             }
             Navigator.pop(
                 context); // Cierra la pantalla y regresa a _onPressedBuy
@@ -68,11 +70,12 @@ class CreditCardView extends State<CreditCard> {
               expiryDate: expiryDate,
               cardHolderName: cardHolderName,
               cvvCode: cvvCode,
-              bankName: 'Axis Bank',
+              //bankName: 'Axis Bank',
               showBackView: false,
               animationDuration: Duration.zero,
               obscureCardNumber: true,
               obscureCardCvv: true,
+              labelCardHolder: 'NOMBRE DE LA TARJETA',
               isHolderNameVisible: true,
               cardBgColor: Colors.blueGrey.shade700,
               isSwipeGestureEnabled: true,
@@ -81,7 +84,7 @@ class CreditCardView extends State<CreditCard> {
                 CustomCardTypeIcon(
                   cardType: CardType.mastercard,
                   cardImage: Image.asset(
-                    'assets/images.png',
+                    'assets/mastercard.png',
                     height: 48,
                     width: 48,
                   ),
@@ -106,7 +109,7 @@ class CreditCardView extends State<CreditCard> {
                       themeColor: Colors.blue,
                       textColor: Colors.black,
                       cardNumberDecoration: InputDecoration(
-                          labelText: 'Number',
+                          labelText: 'Número',
                           hintText: 'XXXX XXXX XXXX XXXX',
                           hintStyle: const TextStyle(color: Colors.black),
                           labelStyle: const TextStyle(color: Colors.black),
@@ -127,7 +130,7 @@ class CreditCardView extends State<CreditCard> {
                             color: Colors.red,
                           ),
                         ),
-                        labelText: 'Expired Date',
+                        labelText: 'Vigencia',
                         hintText: 'XX/XX',
                       ),
                       cvvCodeDecoration: InputDecoration(
@@ -148,7 +151,7 @@ class CreditCardView extends State<CreditCard> {
                         labelStyle: const TextStyle(color: Colors.black),
                         focusedBorder: border,
                         enabledBorder: border,
-                        labelText: 'Card Holder',
+                        labelText: 'Nombre',
                       ),
                       onCreditCardModelChange: onCreditCardModel,
                     ),
@@ -174,7 +177,14 @@ class CreditCardView extends State<CreditCard> {
                               // Si ambas validaciones son exitosas
                               if (!widget.completer.isCompleted) {
                                 widget.completer.complete(
-                                    true); // Indica que la validación fue exitosa
+                                  CreditCardModel(
+                                    cardNumber: cardNumber,
+                                    expiryDate: expiryDate,
+                                    cardHolderName: cardHolderName,
+                                    cvvCode: cvvCode,
+                                    isCvvFocused: isCvvFocused,
+                                  ),
+                                ); // Indica que la validación fue exitosa
                               }
                               Navigator.of(context).pop();
                             } else {
@@ -184,14 +194,14 @@ class CreditCardView extends State<CreditCard> {
 
                               if (!widget.completer.isCompleted) {
                                 widget.completer.complete(
-                                    false); // Indica que la validación no fue exitosa
+                                    null); // Indica que la validación no fue exitosa
                               }
                             }
                           } else {
                             _showInvalidDialog(context, 'invalid!');
                             if (!widget.completer.isCompleted) {
                               widget.completer.complete(
-                                  false); // Indica que la validación no fue exitosa
+                                  null); // Indica que la validación no fue exitosa
                             }
                           }
                         } catch (e) {
@@ -288,13 +298,25 @@ class CreditCardView extends State<CreditCard> {
     );
   }
 
-  void onCreditCardModel(CreditCardModel? creditCardModel) {
-    setState(() {
-      cardNumber = creditCardModel!.cardNumber;
-      expiryDate = creditCardModel.expiryDate;
-      cardHolderName = creditCardModel.cardHolderName;
-      cvvCode = creditCardModel.cvvCode;
-      isCvvFocused = creditCardModel.isCvvFocused;
-    });
+  // void onCreditCardModel(CreditCardModel? creditCardModel) {
+  //   setState(() {
+  //     cardNumber = creditCardModel!.cardNumber;
+  //     expiryDate = creditCardModel.expiryDate;
+  //     cardHolderName = creditCardModel.cardHolderName;
+  //     cvvCode = creditCardModel.cvvCode;
+  //     isCvvFocused = creditCardModel.isCvvFocused;
+  //   });
+  // }
+
+  void onCreditCardModel(dynamic creditCardModel) {
+    if (creditCardModel is CreditCardModel) {
+      setState(() {
+        cardNumber = creditCardModel.cardNumber;
+        expiryDate = creditCardModel.expiryDate;
+        cardHolderName = creditCardModel.cardHolderName;
+        cvvCode = creditCardModel.cvvCode;
+        isCvvFocused = creditCardModel.isCvvFocused;
+      });
+    }
   }
 }

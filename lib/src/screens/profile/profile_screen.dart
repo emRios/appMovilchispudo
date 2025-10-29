@@ -21,6 +21,8 @@ import 'package:planck/src/widgets/modal_progress_hud.dart';
 import 'package:planck/src/widgets/money_input.dart';
 import 'package:planck/src/widgets/upload_file/upload_file.dart';
 import 'package:provider/provider.dart';
+import 'package:planck/src/provider/db_provider.dart';
+import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
 
 class ProfileScreen extends StatelessWidget {
   ProfileScreen({super.key});
@@ -166,8 +168,11 @@ class ProfileScreen extends StatelessWidget {
     if (pref.user.roles.contains(TypesRol.deliveryman)) {
       LocationBloc().stop();
     }
-
+    // Clear local cart before leaving the session
+    await DBProvider.db.deleteAllProduct();
     pref.clean();
+    // Refresh cart badge to reflect empty cart
+    Provider.of<IconCartController>(context, listen: false).count();
     navigator.pushAndRemoveUntil(
         MaterialPageRoute(builder: (context) => const WelcomeScreen()),
         (Route<dynamic> route) {

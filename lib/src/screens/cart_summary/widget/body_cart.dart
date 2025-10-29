@@ -18,6 +18,10 @@ import 'package:planck/src/widgets/payment_dropdown/payment_dropdown.dart';
 import 'package:planck/src/widgets/payment_dropdown/payment_dropdown_controller.dart';
 import 'package:planck/src/widgets/primary_button.dart';
 import 'package:provider/provider.dart';
+import 'package:planck/src/services/pdfGenerator.dart';
+//'.. ../../services/pdfGenerator.dart';
+
+import '../../../models/confirmPayment_model.dart';
 
 class BodyCart extends StatelessWidget {
   const BodyCart({
@@ -95,88 +99,193 @@ class BodyCart extends StatelessWidget {
     }
   }
 
+// void _onPressedBuy(
+// 		BuildContext context,
+// 		PaymentDropdownController paymentController,
+// 		CartSummaryController cartSummaryController,
+// 		double total) async {
+
+// 	  // Validación inicial de productos
+// 	  if (!_validateProducts(cartSummaryController) ||
+// 		    !_validatePayment(paymentController, cartSummaryController, total)) {
+// 		return;
+// 	  }
+
+// 	  // Cargar controladores necesarios
+// 	  final controllers = _loadControllers(context);
+
+// 	  // Validación de dirección
+// 	  AddressModel? address = await DBProvider.db.loadAddress();
+
+//     if (!context.mounted) return; // Verificación de montaje antes de usar el contexto
+
+//     if (!_validateAddress(address, controllers['addressDropdownController'], context)) {
+//         return;
+//     }
+
+// 	  ConfirmPaymentResponse confirmPaymentResponse;
+// 	  // Procesar el pago si corresponde
+// 	  if (paymentController.payment.type == TypesPayment.money && total >= kMinPurchaseAmountCard) {
+// 		confirmPaymentResponse = await _processPayment(context, cartSummaryController, total);
+// 		if (!confirmPaymentResponse.isPaymentSuccessful()) {
+// 		  _showSnackbar(context, S.of(context).errUnknown);
+// 		  return;
+// 		}
+// 	  }
+
+// 	  // Confirmar compra
+// 	  bool response = await cartSummaryController.buy(paymentController.payment.type, confirmPaymentResponse.traceId);
+// 	  if (!response) {
+// 		_showSnackbar(context, S.of(context).errUnknown);
+// 		return;
+// 	  }
+
+// 	  // Actualizar estado y navegación
+// 	  _finalizePurchase(context, controllers);
+// 	}
+
+//   bool _validateProducts(CartSummaryController cartSummaryController) {
+// 	  return cartSummaryController.products.isNotEmpty;
+// 	}
+
+//   // Función para validar el tipo de pago y las condiciones
+// 	bool _validatePayment(PaymentDropdownController paymentController, CartSummaryController cartSummaryController, double total) {
+// 	  if (paymentController.payment.type == TypesPayment.cash && total <= 0) return false;
+// 	  if (paymentController.payment.type == TypesPayment.money && (cartSummaryController.money <= 0 || total < kMinPurchaseAmountCard)) {
+// 		return false;
+// 	  }
+// 	  return true;
+// 	}
+
+//   // Función para cargar controladores necesarios desde el contexto
+// 	Map<String, dynamic> _loadControllers(BuildContext context) {
+// 	  return {
+// 		'iconCartController': Provider.of<IconCartController>(context, listen: false),
+// 		'tabManController': Provider.of<TabManController>(context, listen: false),
+// 		'tab1Controller': Provider.of<Tab1Controller>(context, listen: false),
+// 		'tab2Controller': Provider.of<Tab2Controller>(context, listen: false),
+// 		'addressDropdownController': Provider.of<AddressDropdownController>(context, listen: false)
+// 	  };
+// 	}
+
+//   // Función para validar la dirección
+// 	bool _validateAddress(AddressModel? address, AddressDropdownController addressDropdownController, BuildContext context) {
+// 	  final scaffoldMessenger = ScaffoldMessenger.of(context);
+// 	  final s = S.of(context);
+
+// 	  if (address == null || address.id <= 0 || address.id != int.parse(addressDropdownController.dropdown.value.toString())) {
+// 		_showSnackbar(context, s.bSelectAddress);
+// 		return false;
+// 	  }
+// 	  return true;
+// 	}
+
+//   // Función para procesar el pago
+// 	Future<ConfirmPaymentResponse> _processPayment(
+// 		BuildContext context,
+// 		CartSummaryController cartSummaryController,
+// 		double total) async {
+
+// 	  ConfirmPaymentResponse paymentResponse = await cartSummaryController.makePayment(context: context, money: total, currency: kCoin);
+// 	  return paymentResponse;
+// 	}
+
+//   // Función para mostrar un mensaje en SnackBar
+// 	void _showSnackbar(BuildContext context, String message) {
+// 	  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+// 		backgroundColor: kErrorColor,
+// 		content: Text(message),
+// 	  ));
+// 	}
+
+// // Función para finalizar la compra, actualizar estado y navegación
+// 	void _finalizePurchase(BuildContext context, Map<String, dynamic> controllers) {
+// 	  final navigator = Navigator.of(context);
+// 	  controllers['tabManController'].currentScreen = 1;
+// 	  controllers['tab1Controller'].load();
+// 	  controllers['tab2Controller'].loadOrders();
+// 	  controllers['iconCartController'].count();
+// 	  navigator.popUntil((route) => route.isFirst);
+// 	}
+
   _onPressedBuy(
       BuildContext context,
       PaymentDropdownController paymentController,
       CartSummaryController cartSummaryController,
       double total) async {
-    bool isPayGenerate = false;
-    if (cartSummaryController.products.isEmpty) return;
+    ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
 
-    if (paymentController.payment.type == TypesPayment.cash && total <= 0) {
+    if (!_isInvalidPurchase(cartSummaryController, paymentController, total)) {
+      final scaffoldMessenger = ScaffoldMessenger.of(context);
+      _showSnackBar(scaffoldMessenger, S.of(context).bSelectAddress);
       return;
-    }
-
-    if (paymentController.payment.type == TypesPayment.money) {
-      if (cartSummaryController.money <= 0 && total <= 0) {
-        return;
-      }
-
-      if (total > 0 && total < kMinPurchaseAmountCard) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          backgroundColor: kErrorColor,
-          duration: const Duration(seconds: 12),
-          content: Text(S
-              .of(context)
-              .errMinPurchaseAmountCard(kMinPurchaseAmountCard, kCoin)),
-        ));
-        return;
-      }
     }
 
     paymentController.isPaymentSelected = false;
 
+    // final scaffoldMessenger = ScaffoldMessenger.of(context);
+    // final address = await _getAddress();
+
+    // if (address == null || address.id <= 0) {
+    //   _showSnackBar(scaffoldMessenger, S.of(context).bSelectAddress);
+    //   return;
+    // }
+
     final iconCartController =
         Provider.of<IconCartController>(context, listen: false);
-
     final tabManController =
         Provider.of<TabManController>(context, listen: false);
     final tab1Controller = Provider.of<Tab1Controller>(context, listen: false);
     final tab2Controller = Provider.of<Tab2Controller>(context, listen: false);
     final addressDropdownController =
         Provider.of<AddressDropdownController>(context, listen: false);
-
     final navigator = Navigator.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final s = S.of(context);
 
-    AddressModel? address = await DBProvider.db.loadAddress();
+    bool validAddres =
+        await _validateAddress(addressDropdownController, context);
 
-    if (address == null || address.id <= 0) {
-      scaffoldMessenger.showSnackBar(SnackBar(
-          backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
+    if (!validAddres) {
+      _showSnackBar(scaffoldMessenger, s.bSelectAddress);
       return;
     }
 
-    if (address.id !=
-        int.parse(addressDropdownController.dropdown.value.toString())) {
-      scaffoldMessenger.showSnackBar(SnackBar(
-          backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
-      if (kDebugMode) {
-        print('Serious error. Address does not correspond');
-      }
+    // AddressModel? address = await DBProvider.db.loadAddress();
+
+    // if (address == null || address.id <= 0) {
+    //   scaffoldMessenger.showSnackBar(SnackBar(
+    //       backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
+    //   return;
+    // }
+
+    // if (address.id !=
+    //     int.parse(addressDropdownController.dropdown.value.toString())) {
+    //   scaffoldMessenger.showSnackBar(SnackBar(
+    //       backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
+    //   if (kDebugMode) {
+    //     print('Serious error. Address does not correspond');
+    //   }
+    //   return;
+    // }
+
+    // if (paymentController.payment.type == TypesPayment.money && total >= kMinPurchaseAmountCard)
+    // {
+    if (context.mounted) {
+      confirmPaymentResponse = await cartSummaryController.makePayment(
+          context: context, money: total, currency: kCoin);
+    }
+
+    if (!confirmPaymentResponse.success! ||
+        !confirmPaymentResponse.isPaymentSuccessful()!) {
+      scaffoldMessenger.showSnackBar(
+          SnackBar(backgroundColor: kErrorColor, content: Text(s.errUnknown)));
       return;
     }
+    // }
 
-    if (paymentController.payment.type == TypesPayment.money &&
-        total >= kMinPurchaseAmountCard) {
-      if (context.mounted) {
-        isPayGenerate = await cartSummaryController.makePayment(
-            context: context, money: total, currency: kCoin);
-      }
-      // navigator.push(
-      //   MaterialPageRoute(builder: (context) => const CreditCard()),
-      // );
-
-      if (!isPayGenerate) {
-        scaffoldMessenger.showSnackBar(SnackBar(
-            backgroundColor: kErrorColor, content: Text(s.errUnknown)));
-        return;
-      }
-    }
-
-    bool response =
-        await cartSummaryController.buy(paymentController.payment.type);
+    bool response = await cartSummaryController.buy(
+        paymentController.payment.type, confirmPaymentResponse.traceId);
 
     if (!response) {
       scaffoldMessenger.showSnackBar(
@@ -194,4 +303,147 @@ class BodyCart extends StatelessWidget {
 
     paymentController.isPaymentSelected = false;
   }
+
+  bool _isInvalidPurchase(CartSummaryController cartSummaryController,
+      PaymentDropdownController paymentController, double total) {
+    if (cartSummaryController.products.isEmpty) {
+      return false;
+    }
+
+    if (paymentController.payment.type == TypesPayment.cash && total <= 0) {
+      return false;
+    }
+
+    if (paymentController.payment.type == TypesPayment.money) {
+      if (cartSummaryController.money <= 0 && total <= 0) {
+        return false;
+      }
+      if (total > 0 && total < kMinPurchaseAmountCard) {
+        return false;
+      }
+    }
+
+    return true; // Sin errores
+  }
+
+  // Future<AddressModel?> _getAddress() async {
+  //   return await DBProvider.db.loadAddress();
+  // }
+
+  void _showSnackBar(ScaffoldMessengerState scaffoldMessenger, String message) {
+    scaffoldMessenger.showSnackBar(SnackBar(
+      backgroundColor: kErrorColor,
+      content: Text(message),
+      duration: const Duration(seconds: 12),
+    ));
+  }
+
+  Future<bool> _validateAddress(
+      AddressDropdownController addressDropdownController,
+      BuildContext context) async {
+    AddressModel? address = await DBProvider.db.loadAddress();
+    if (address == null ||
+        address.id <= 0 ||
+        address.id !=
+            int.parse(addressDropdownController.dropdown.value.toString())) {
+      return false;
+    }
+    return true;
+  }
 }
+
+// _onPressedBuy(
+//       BuildContext context,
+//       PaymentDropdownController paymentController,
+//       CartSummaryController cartSummaryController,
+//       double total) async
+//   {
+//     ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
+
+//     if (cartSummaryController.products.isEmpty) {
+//       return;
+//     }
+
+//     if (paymentController.payment.type == TypesPayment.cash && total <= 0) {
+//       return;
+//     }
+
+//     if (paymentController.payment.type == TypesPayment.money) {
+//       if (cartSummaryController.money <= 0 && total <= 0) {
+//         return;
+//       }
+
+//       if (total > 0 && total < kMinPurchaseAmountCard) {
+//         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+//           backgroundColor: kErrorColor,
+//           duration: const Duration(seconds: 12),
+//           content: Text(S
+//               .of(context)
+//               .errMinPurchaseAmountCard(kMinPurchaseAmountCard, kCoin)),
+//         ));
+//         return;
+//       }
+//     }
+
+//     paymentController.isPaymentSelected = false;
+
+//     final iconCartController = Provider.of<IconCartController>(context, listen: false);
+//     final tabManController = Provider.of<TabManController>(context, listen: false);
+//     final tab1Controller = Provider.of<Tab1Controller>(context, listen: false);
+//     final tab2Controller = Provider.of<Tab2Controller>(context, listen: false);
+//     final addressDropdownController = Provider.of<AddressDropdownController>(context, listen: false);
+//     final navigator = Navigator.of(context);
+//     final scaffoldMessenger = ScaffoldMessenger.of(context);
+//     final s = S.of(context);
+
+//     AddressModel? address = await DBProvider.db.loadAddress();
+
+//     if (address == null || address.id <= 0) {
+//       scaffoldMessenger.showSnackBar(SnackBar(
+//           backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
+//       return;
+//     }
+
+//     if (address.id !=
+//         int.parse(addressDropdownController.dropdown.value.toString())) {
+//       scaffoldMessenger.showSnackBar(SnackBar(backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
+//       if (kDebugMode) {
+//         print('Serious error. Address does not correspond');
+//       }
+//       return;
+//     }
+
+//     if (paymentController.payment.type == TypesPayment.money &&
+//         total >= kMinPurchaseAmountCard) {
+//       if (context.mounted) {
+//         confirmPaymentResponse = await cartSummaryController.makePayment(
+//             context: context, money: total, currency: kCoin);
+//       }
+
+//       if (!confirmPaymentResponse.success! ||
+//           !confirmPaymentResponse.isPaymentSuccessful()!) {
+//         scaffoldMessenger.showSnackBar(SnackBar(
+//             backgroundColor: kErrorColor, content: Text(s.errUnknown)));
+//         return;
+//       }
+//     }
+
+//     bool response = await cartSummaryController.buy(
+//         paymentController.payment.type, confirmPaymentResponse.traceId);
+
+//     if (!response) {
+//       scaffoldMessenger.showSnackBar(
+//           SnackBar(backgroundColor: kErrorColor, content: Text(s.errUnknown)));
+//       return;
+//     }
+
+//     navigator.popUntil((route) => route.isFirst);
+
+//     tabManController.currentScreen = 1;
+
+//     tab1Controller.load();
+//     tab2Controller.loadOrders();
+//     iconCartController.count();
+
+//     paymentController.isPaymentSelected = false;
+//   }

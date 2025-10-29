@@ -178,8 +178,8 @@ class MarketService {
     return products;
   }
 
-  Future<OrderModel?> buy(
-      CartSummaryModel cartSummary, AddressModel address, int payment) async {
+  Future<OrderModel?> buy(CartSummaryModel cartSummary, AddressModel address,
+      int payment, int traceId) async {
     OrderModel? orderModel;
     var client = http.Client();
     try {
@@ -188,8 +188,10 @@ class MarketService {
             'Authorization': 'Bearer ${prefs.token}',
             'Content-Type': 'application/json; charset=UTF-8',
           },
-          body: cartSummary.toHttpBodyBuy(address, payment));
-      if (resp.statusCode != 200) return orderModel;
+          body: cartSummary.toHttpBodyPaymentBuy(address, payment, traceId));
+      if (resp.statusCode != 200 || resp.statusCode != 201) {
+        return orderModel;
+      }
       Map<String, dynamic> decodedResp = json.decode(resp.body);
       orderModel = OrderModel.fromJson(decodedResp['order']);
     } catch (err) {

@@ -156,13 +156,18 @@ class ProfileScreen extends StatelessWidget {
     final navigator = Navigator.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final s = S.of(context);
+    // Capture provider instances early to avoid looking up after widget disposal
+    final iconCartController =
+        Provider.of<IconCartController>(context, listen: false);
+    final tab1Controller = Provider.of<Tab1Controller>(context, listen: false);
+
     bool islogOut = await profileController.logOut();
 
+    // If API logout fails, inform the user but continue with local sign-out
     if (!islogOut && !pref.isGuest) {
       scaffoldMessenger.showSnackBar(SnackBar(
         content: Text(s.errUnknown),
       ));
-      return;
     }
 
     if (pref.user.roles.contains(TypesRol.deliveryman)) {
@@ -171,8 +176,9 @@ class ProfileScreen extends StatelessWidget {
     // Clear local cart before leaving the session
     await DBProvider.db.deleteAllProduct();
     pref.clean();
-    // Refresh cart badge to reflect empty cart
-    Provider.of<IconCartController>(context, listen: false).count();
+    // Refresh cart badge and reset product flags in memory
+    iconCartController.count();
+    tab1Controller.load();
     navigator.pushAndRemoveUntil(
         MaterialPageRoute(builder: (context) => const WelcomeScreen()),
         (Route<dynamic> route) {

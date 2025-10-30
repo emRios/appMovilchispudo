@@ -13,6 +13,7 @@ import 'package:planck/src/widgets/address_dropdown/address_dropdown_controller.
 import 'package:planck/src/widgets/drawer_menu.dart';
 import 'package:planck/src/widgets/icon_cart/icon_cart.dart';
 import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
+import 'package:planck/src/provider/db_provider.dart';
 import 'package:provider/provider.dart';
 
 class TabMainScreen extends StatelessWidget {
@@ -95,6 +96,11 @@ class _ScreensState extends State<_Screens> with WidgetsBindingObserver {
     final navigator = Navigator.of(context);
     final codeError = await widget.tabManController.checkSession();
     if (codeError == CodeError.unauthorized && !pref.isGuest) {
+      // Forced sign-out: clear local cart to avoid any inheritance
+      await DBProvider.db.deleteAllProduct();
+      Provider.of<IconCartController>(context, listen: false).count();
+      // Optionally refresh Tab1 to reset in-memory flags
+      Provider.of<Tab1Controller>(context, listen: false).load();
       PreferencesProvider().clean();
       navigator.pushAndRemoveUntil(
           MaterialPageRoute(builder: (context) => const WelcomeScreen()),

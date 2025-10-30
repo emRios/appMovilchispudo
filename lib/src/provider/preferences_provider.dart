@@ -62,9 +62,8 @@ class PreferencesProvider {
         roles: [],
         token: '',
         addresses: []);
-    // Best-effort async cleanup of local persisted data
+    // Best-effort async cleanup of local persisted data (non-blocking)
     DBProvider.db.deleteAddress();
-    DBProvider.db.deleteAllProduct();
     isOnline = false;
   }
 

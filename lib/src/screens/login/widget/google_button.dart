@@ -6,6 +6,7 @@ import 'package:planck/src/screens/login/access_controller.dart';
 import 'package:planck/src/screens/login/widget/google_button_controller.dart';
 import 'package:planck/src/screens/main/tab_main_screen.dart';
 import 'package:planck/src/screens/manager/requests/requests_screen.dart';
+import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
 import 'package:provider/provider.dart';
 
 class GoogleButton extends StatelessWidget {
@@ -34,6 +35,8 @@ class GoogleButton extends StatelessWidget {
             final userLogin = await coogleButtonController.sigInGoogle();
             accessController.inAsyncCall = false;
             if (userLogin != null) {
+              // Refresh cart badge after cleaning local cart on Google sign-in
+              Provider.of<IconCartController>(context, listen: false).count();
               MaterialPageRoute route;
               if (userLogin.roles.contains(TypesRol.deliveryman)) {
                 route = MaterialPageRoute(

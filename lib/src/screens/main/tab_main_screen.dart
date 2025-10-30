@@ -12,6 +12,7 @@ import 'package:planck/src/screens/welcome/welcome_screen.dart';
 import 'package:planck/src/widgets/address_dropdown/address_dropdown_controller.dart';
 import 'package:planck/src/widgets/drawer_menu.dart';
 import 'package:planck/src/widgets/icon_cart/icon_cart.dart';
+import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
 import 'package:provider/provider.dart';
 
 class TabMainScreen extends StatelessWidget {
@@ -89,6 +90,8 @@ class _ScreensState extends State<_Screens> with WidgetsBindingObserver {
   validateSession() async {
     Provider.of<AddressDropdownController>(context, listen: false)
         .loadAddress();
+    // Failsafe: ensure cart badge reflects current DB state on entry/resume
+    Provider.of<IconCartController>(context, listen: false).count();
     final navigator = Navigator.of(context);
     final codeError = await widget.tabManController.checkSession();
     if (codeError == CodeError.unauthorized && !pref.isGuest) {

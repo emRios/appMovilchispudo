@@ -23,6 +23,7 @@ import 'package:planck/src/widgets/upload_file/upload_file.dart';
 import 'package:provider/provider.dart';
 import 'package:planck/src/provider/db_provider.dart';
 import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
+import 'package:planck/src/screens/main/tab1_controller.dart';
 
 class ProfileScreen extends StatelessWidget {
   ProfileScreen({super.key});

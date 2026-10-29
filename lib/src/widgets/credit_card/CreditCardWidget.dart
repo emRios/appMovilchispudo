@@ -178,11 +178,11 @@ class CreditCardView extends State<CreditCard> {
                               if (!widget.completer.isCompleted) {
                                 widget.completer.complete(
                                   CreditCardModel(
-                                    cardNumber: cardNumber,
-                                    expiryDate: expiryDate,
-                                    cardHolderName: cardHolderName,
-                                    cvvCode: cvvCode,
-                                    isCvvFocused: isCvvFocused,
+                                    cardNumber,
+                                    expiryDate,
+                                    cardHolderName,
+                                    cvvCode,
+                                    isCvvFocused,
                                   ),
                                 ); // Indica que la validación fue exitosa
                               }

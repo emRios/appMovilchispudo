@@ -160,5 +160,10 @@
     "lThursday" : "Jueves",
     "lFriday" : "Viernes",
     "lSaturday" : "Sábado",
-    "lSunday" : "Domingo"
+    "lSunday" : "Domingo",
+    "errStoreClosedOrder" : "La tienda cerró y no se pudo crear tu pedido. Tu carrito sigue guardado.",
+    "mChargeVoided" : "Se anuló el cobro de tu tarjeta.",
+    "mChargeNotVoided" : "No se pudo anular el cobro; el importe quedó en tu saldo.",
+    "mStoreClosedNoCharge" : "La tienda está cerrada; no se hizo ningún cobro.",
+    "mPartialAmountInBalance" : "El importe del pedido no creado quedó en tu saldo."
 }

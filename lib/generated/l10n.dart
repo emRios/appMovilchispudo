@@ -1440,6 +1440,56 @@ class S {
       args: [],
     );
   }
+
+  /// `The store closed and your order could not be placed. Your cart is still saved.`
+  String get errStoreClosedOrder {
+    return Intl.message(
+      'The store closed and your order could not be placed. Your cart is still saved.',
+      name: 'errStoreClosedOrder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The charge to your card was voided.`
+  String get mChargeVoided {
+    return Intl.message(
+      'The charge to your card was voided.',
+      name: 'mChargeVoided',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The charge could not be voided; the amount was added to your balance.`
+  String get mChargeNotVoided {
+    return Intl.message(
+      'The charge could not be voided; the amount was added to your balance.',
+      name: 'mChargeNotVoided',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The store is closed; you were not charged.`
+  String get mStoreClosedNoCharge {
+    return Intl.message(
+      'The store is closed; you were not charged.',
+      name: 'mStoreClosedNoCharge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The amount of the order that was not placed was added to your balance.`
+  String get mPartialAmountInBalance {
+    return Intl.message(
+      'The amount of the order that was not placed was added to your balance.',
+      name: 'mPartialAmountInBalance',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

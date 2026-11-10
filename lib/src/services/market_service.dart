@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:planck/constants/code_error_constant.dart';
 import 'package:planck/constants/constants.dart';
 import 'package:planck/src/models/address_model.dart';
+import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
 import 'package:planck/src/models/category_model.dart';
 import 'package:planck/src/models/company_model.dart';
@@ -178,9 +180,10 @@ class MarketService {
     return products;
   }
 
-  Future<OrderModel?> buy(CartSummaryModel cartSummary, AddressModel address,
-      int payment, int traceId) async {
-    OrderModel? orderModel;
+  Future<BuyMarketResponse> buy(CartSummaryModel cartSummary,
+      AddressModel address, int payment, int traceId) async {
+    BuyMarketResponse buyResponse =
+        BuyMarketResponse(codeError: CodeError.unknown);
     var client = http.Client();
     try {
       final resp = await client.post(Uri.parse('$kDomain$_urlBuy'),
@@ -189,11 +192,13 @@ class MarketService {
             'Content-Type': 'application/json; charset=UTF-8',
           },
           body: cartSummary.toHttpBodyPaymentBuy(address, payment, traceId));
-      if (resp.statusCode != 200 || resp.statusCode != 201) {
-        return orderModel;
+      if (resp.statusCode == 200 || resp.statusCode == 201) {
+        return BuyMarketResponse(isCreated: true);
       }
-      Map<String, dynamic> decodedResp = json.decode(resp.body);
-      orderModel = OrderModel.fromJson(decodedResp['order']);
+      final decodedResp = json.decode(resp.body);
+      if (decodedResp is Map && decodedResp['codeError'] is int) {
+        buyResponse.codeError = decodedResp['codeError'];
+      }
     } catch (err) {
       if (kDebugMode) {
         print('MarketService buy: $err');
@@ -201,7 +206,7 @@ class MarketService {
     } finally {
       client.close();
     }
-    return orderModel;
+    return buyResponse;
   }
 
   Future<bool> qualify(OrderModel order) async {

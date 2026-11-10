@@ -19,4 +19,8 @@ class CodeError {
 
   //The manager role cannot have the role of deliveryman.
   static const int managerCannotBeDeliveryman = 4002;
+
+  //The store closed before the order was created.
+  //Not to be confused with TypesPayment.money, which has the same value.
+  static const int storeClosed = 6002;
 }

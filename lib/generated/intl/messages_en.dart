@@ -107,6 +107,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "errPleaseUploadImage":
             MessageLookupByLibrary.simpleMessage("Please upload an image"),
         "errRecoverAccount": m5,
+        "errStoreClosedOrder": MessageLookupByLibrary.simpleMessage(
+            "The store closed and your order could not be placed. Your cart is still saved."),
         "errUnknown": MessageLookupByLibrary.simpleMessage(
             "Oops, something seems to have gone wrong, please try again later"),
         "errdeliverymanCannotBeManager": MessageLookupByLibrary.simpleMessage(
@@ -175,6 +177,10 @@ class MessageLookup extends MessageLookupByLibrary {
             MessageLookupByLibrary.simpleMessage("Select a category"),
         "lselectPayment":
             MessageLookupByLibrary.simpleMessage("Select a payment method"),
+        "mChargeNotVoided": MessageLookupByLibrary.simpleMessage(
+            "The charge could not be voided; the amount was added to your balance."),
+        "mChargeVoided": MessageLookupByLibrary.simpleMessage(
+            "The charge to your card was voided."),
         "mDCancelOrder": m7,
         "mDConfirmOrder": MessageLookupByLibrary.simpleMessage(
             "Confirm that you have picked up the order"),
@@ -187,6 +193,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "mEither": MessageLookupByLibrary.simpleMessage("either"),
         "mIncorrectLogin": MessageLookupByLibrary.simpleMessage(
             "Incorrect username or password"),
+        "mPartialAmountInBalance": MessageLookupByLibrary.simpleMessage(
+            "The amount of the order that was not placed was added to your balance."),
         "mRAddressRemoved":
             MessageLookupByLibrary.simpleMessage("Address removed"),
         "mRChangesMadeCorrectly":
@@ -201,6 +209,8 @@ class MessageLookup extends MessageLookupByLibrary {
             "Insufficient funds. Please top up your balance"),
         "mRorderFulfilled": MessageLookupByLibrary.simpleMessage(
             "Oops, the request has already been fulfilled"),
+        "mStoreClosedNoCharge": MessageLookupByLibrary.simpleMessage(
+            "The store is closed; you were not charged."),
         "sFeatured": MessageLookupByLibrary.simpleMessage("People love them"),
         "sSlideApply": MessageLookupByLibrary.simpleMessage("Slide to apply"),
         "sTCategory":

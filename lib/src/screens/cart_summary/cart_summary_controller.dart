@@ -6,6 +6,8 @@ import 'package:flutter_credit_card/credit_card_model.dart';
 //import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/balance_model.dart';
+import 'package:planck/src/models/buy_cart_result.dart';
+import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
@@ -57,21 +59,25 @@ class CartSummaryController extends ChangeNotifier {
 
   List<ProductModel> get products => _products;
 
-  loadDeliveryFee() async {
-    _products = await DBProvider.db.loadProducts();
-    var companyIds = [];
+  List<int> _companyIds() {
+    List<int> companyIds = [];
     for (var product in products) {
       if (!companyIds.contains(product.companyId)) {
         companyIds.add(product.companyId);
       }
     }
+    return companyIds;
+  }
+
+  loadDeliveryFee() async {
+    _products = await DBProvider.db.loadProducts();
     _address = await DBProvider.db.loadAddress();
     if (_address == null) {
       _summaries.clear();
       return;
     }
     List<FeeModel> fees = await marketService.deliveryCost(
-        companyIds.join(','), _address!.location.x, _address!.location.y);
+        _companyIds().join(','), _address!.location.x, _address!.location.y);
     _summaries.clear();
     for (var fee in fees) {
       _summaries.add(CartSummaryModel(
@@ -83,18 +89,36 @@ class CartSummaryController extends ChangeNotifier {
 
   AddressModel? _address;
 
-  Future<bool> buy(int typePayment, int? traceId) async {
+  // Checks again, right before charging, that every store of the summary can
+  // still take the order (the store may have closed since the summary loaded).
+  Future<bool> areStoresAvailable() async {
+    if (_address == null || _summaries.isEmpty) return false;
+    List<FeeModel> fees = await marketService.deliveryCost(
+        _companyIds().join(','), _address!.location.x, _address!.location.y);
+    return _summaries.every(
+        (summary) => fees.any((fee) => fee.storeId == summary.fee.storeId));
+  }
+
+  // Only the products of the orders that were created leave the cart.
+  Future<BuyCartResult> buy(int typePayment, int? traceId) async {
+    BuyCartResult result = BuyCartResult();
     if (_address == null) {
       _summaries.clear();
-      return false;
+      return result;
     }
     inAsyncCall = true;
     for (var cartSummary in _summaries) {
-      await marketService.buy(cartSummary, _address!, typePayment, traceId!);
+      BuyMarketResponse response = await marketService.buy(
+          cartSummary, _address!, typePayment, traceId!);
+      if (response.isCreated) {
+        result.created++;
+        await DBProvider.db.deleteProductByCompany(cartSummary.fee.companyId);
+      } else {
+        result.failedCodeErrors.add(response.codeError);
+      }
     }
-    await DBProvider.db.deleteAllProduct();
     inAsyncCall = false;
-    return true;
+    return result;
   }
 
   double get total {
@@ -115,11 +139,19 @@ class CartSummaryController extends ChangeNotifier {
 
   final PaymentService paymentService = PaymentService();
 
+  int? _paymentId;
+
+  Future<bool> cancelPayment() async {
+    if (_paymentId == null) return false;
+    return await paymentService.cancel(_paymentId!);
+  }
+
   Future<ConfirmPaymentResponse> makePayment(
       {required BuildContext context,
       required double money,
       required String currency}) async {
     ConfirmPaymentResponse paymentResponse = ConfirmPaymentResponse();
+    _paymentId = null;
     try {
       inAsyncCall = true;
       // final navigator = Navigator.of(context);
@@ -131,6 +163,7 @@ class CartSummaryController extends ChangeNotifier {
           paymentIntentData.containsKey('response') &&
           context.mounted &&
           paymentIntentData.containsKey('id')) {
+        _paymentId = paymentIntentData['id'];
         paymentResponse =
             await displayPaymentSheet(context, paymentIntentData['id'], money);
 

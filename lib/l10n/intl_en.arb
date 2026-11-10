@@ -160,5 +160,10 @@
     "lThursday" : "Thursday",
     "lFriday" : "Friday",
     "lSaturday" : "Saturday",
-    "lSunday" : "Sunday"
+    "lSunday" : "Sunday",
+    "errStoreClosedOrder" : "The store closed and your order could not be placed. Your cart is still saved.",
+    "mChargeVoided" : "The charge to your card was voided.",
+    "mChargeNotVoided" : "The charge could not be voided; the amount was added to your balance.",
+    "mStoreClosedNoCharge" : "The store is closed; you were not charged.",
+    "mPartialAmountInBalance" : "The amount of the order that was not placed was added to your balance."
 }

@@ -4,6 +4,7 @@ import 'package:planck/constants/constants.dart';
 import 'package:planck/constants/types_constant.dart';
 import 'package:planck/generated/l10n.dart';
 import 'package:planck/src/models/address_model.dart';
+import 'package:planck/src/models/buy_cart_result.dart';
 import 'package:planck/src/provider/db_provider.dart';
 import 'package:planck/src/screens/cart_summary/cart_summary_controller.dart';
 import 'package:planck/src/screens/cart_summary/widget/company_products.dart';
@@ -269,6 +270,11 @@ class BodyCart extends StatelessWidget {
     //   return;
     // }
 
+    if (!await cartSummaryController.areStoresAvailable()) {
+      _showSnackBar(scaffoldMessenger, s.mStoreClosedNoCharge);
+      return;
+    }
+
     // if (paymentController.payment.type == TypesPayment.money && total >= kMinPurchaseAmountCard)
     // {
     if (context.mounted) {
@@ -284,13 +290,30 @@ class BodyCart extends StatelessWidget {
     }
     // }
 
-    bool response = await cartSummaryController.buy(
+    BuyCartResult result = await cartSummaryController.buy(
         paymentController.payment.type, confirmPaymentResponse.traceId);
 
-    if (!response) {
-      scaffoldMessenger.showSnackBar(
-          SnackBar(backgroundColor: kErrorColor, content: Text(s.errUnknown)));
+    // No order was created: the cart is kept. With 6002 the server did not
+    // touch the balance, so the card charge is voided.
+    if (result.created == 0) {
+      if (result.isStoreClosed) {
+        bool voided = await cartSummaryController.cancelPayment();
+        _showSnackBar(scaffoldMessenger,
+            '${s.errStoreClosedOrder} ${voided ? s.mChargeVoided : s.mChargeNotVoided}');
+      } else {
+        _showSnackBar(scaffoldMessenger, s.errUnknown);
+      }
       return;
+    }
+
+    // Some orders were created: the charge is not voided, the amount of the
+    // rejected ones stays in the balance and only their products stay in the cart.
+    if (result.failed > 0) {
+      _showSnackBar(
+          scaffoldMessenger,
+          result.isStoreClosed
+              ? '${s.errStoreClosedOrder} ${s.mPartialAmountInBalance}'
+              : s.errUnknown);
     }
 
     navigator.popUntil((route) => route.isFirst);

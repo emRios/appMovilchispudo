@@ -2,6 +2,22 @@
 
 A new Flutter project.
 
+## Versión de Flutter (obligatoria)
+
+Este proyecto se compila con **Flutter 3.10.6 · Dart 3.0.6** (canal stable). Es la versión
+soportada; con versiones anteriores `flutter pub get` falla por conflictos de dependencias.
+
+- **Plataformas soportadas:** Android e iOS. La web está **fuera de soporte** (el paquete
+  transitivo `cached_network_image_web` no compila en el `dart:ui_web` de 3.10.6).
+- Decisión y motivos: `knowledge/tech/decisions/ADR-0001-flutter-version-del-proyecto.md`.
+
+```bash
+flutter --version   # debe reportar 3.10.6 / Dart 3.0.6
+flutter pub get
+flutter run          # Android/iOS
+flutter build apk --debug
+```
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

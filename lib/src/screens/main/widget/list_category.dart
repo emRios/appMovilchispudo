@@ -12,16 +12,16 @@ class ListCategory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 80,
-      child: ListView.builder(
-        physics: const BouncingScrollPhysics(),
-        scrollDirection: Axis.horizontal,
-        itemCount: categories.length,
-        itemBuilder: (BuildContext context, int index) {
-          return _Category(category: categories[index]);
-        },
+    // No fixed height: the row takes the height of its cards, so the category
+    // name never overflows whatever the system font size is.
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: categories
+            .map((category) => _Category(category: category))
+            .toList(),
       ),
     );
   }

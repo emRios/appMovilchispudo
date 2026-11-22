@@ -67,15 +67,21 @@ class FloatingSheetBottom extends StatelessWidget {
                           : Icons.payments_outlined,
                       color: kErrorColor),
                   const SizedBox(width: kDefaultPadding * 0.5),
-                  Text(
-                      orderController.order.payment == TypesPayment.money
-                          ? S.of(context).lPayMoney
-                          : S.of(context).lPayCash,
-                      style: const TextStyle(color: kErrorColor)),
-                  Expanded(child: Container()),
-                  Expanded(child: Container()),
-                  Text(
-                      '${S.of(context).lTotal} ${orderController.order.total.toStringAsFixed(kCoinDecimals)} $kCoin'),
+                  // Each text takes half of the width and wraps instead of
+                  // overflowing with a large system font.
+                  Expanded(
+                    child: Text(
+                        orderController.order.payment == TypesPayment.money
+                            ? S.of(context).lPayMoney
+                            : S.of(context).lPayCash,
+                        style: const TextStyle(color: kErrorColor)),
+                  ),
+                  Expanded(
+                    child: Text(
+                      '${S.of(context).lTotal} ${orderController.order.total.toStringAsFixed(kCoinDecimals)} $kCoin',
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
                   const SizedBox(width: 10)
                 ],
               ),

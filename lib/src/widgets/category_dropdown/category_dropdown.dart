@@ -48,8 +48,9 @@ class CategoryDropdown extends StatelessWidget {
                 children: [
                   const Icon(Icons.category_outlined, color: kPrimaryColor),
                   const SizedBox(width: kDefaultPadding),
-                  Text(categoryDropdownController.dropdown.name),
-                  Expanded(child: Container()),
+                  // Takes the remaining width and wraps instead of
+                  // overflowing with long names or a large system font.
+                  Expanded(child: Text(categoryDropdownController.dropdown.name)),
                   const Icon(Icons.content_paste_go, color: kPrimaryColor),
                 ],
               ),

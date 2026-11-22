@@ -49,15 +49,31 @@ class _Order extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     const SizedBox(height: 30.0),
-                    Text(statusOrderLabel(order.status)),
-                    Expanded(child: Container()),
+                    // Fixed-height card: the status takes only the remaining
+                    // space, so a large system font cannot push the total out.
+                    Expanded(
+                      child: Text(
+                        statusOrderLabel(order.status),
+                        overflow: TextOverflow.fade,
+                      ),
+                    ),
                     Row(
                       children: [
-                        Expanded(child: Container()),
-                        Text(
-                            '${(order.total).toStringAsFixed(kCoinDecimals)} $kCoin',
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.bold)),
+                        // The total shrinks only if it does not fit, so it is
+                        // always shown whole and never overflows.
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                  '${(order.total).toStringAsFixed(kCoinDecimals)} $kCoin',
+                                  style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold)),
+                            ),
+                          ),
+                        ),
                         const SizedBox(width: 15.0),
                       ],
                     ),

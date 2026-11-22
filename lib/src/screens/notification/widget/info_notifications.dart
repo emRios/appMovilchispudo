@@ -21,13 +21,21 @@ class InfoNotifications extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const SizedBox(height: 15.0),
-            Text(notification.detail),
-            const SizedBox(height: 15.0),
+            // Fixed-height card: the main text keeps up to two lines and the
+            // hint takes only the remaining space, so nothing overflows.
             Text(
-              notification.hint,
-              style: const TextStyle(color: Colors.blueGrey, fontSize: 12.0),
+              notification.detail,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            Expanded(child: Container()),
+            const SizedBox(height: 15.0),
+            Expanded(
+              child: Text(
+                notification.hint,
+                overflow: TextOverflow.fade,
+                style: const TextStyle(color: Colors.blueGrey, fontSize: 12.0),
+              ),
+            ),
             const SizedBox(height: 10.0),
           ],
         ),

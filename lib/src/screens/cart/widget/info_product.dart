@@ -33,13 +33,19 @@ class InfoProduct extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const SizedBox(height: 5.0),
-            Text(product.name),
-            const SizedBox(height: 5.0),
             Text(
-              product.description,
-              style: const TextStyle(color: Colors.blueGrey),
+              product.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            Expanded(child: Container()),
+            const SizedBox(height: 5.0),
+            Expanded(
+              child: Text(
+                product.description,
+                overflow: TextOverflow.fade,
+                style: const TextStyle(color: Colors.blueGrey),
+              ),
+            ),
             Row(
               children: [
                 IconButton(
@@ -52,10 +58,20 @@ class InfoProduct extends StatelessWidget {
                     tab1Controller.setProducts(product);
                   },
                 ),
-                Expanded(child: Container()),
-                Text('${(product.total).toStringAsFixed(kCoinDecimals)} $kCoin',
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                // The price shrinks only if it does not fit (large system
+                // font), so it is always shown whole and never overflows.
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                          '${(product.total).toStringAsFixed(kCoinDecimals)} $kCoin',
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 15.0),
               ],
             ),

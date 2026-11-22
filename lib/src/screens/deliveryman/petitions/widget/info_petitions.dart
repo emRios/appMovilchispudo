@@ -22,20 +22,36 @@ class InfoPetitions extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const SizedBox(height: 15.0),
-            Text(petition.user.fullName),
-            const SizedBox(height: 15.0),
             Text(
-              petition.store.address,
-              style: const TextStyle(color: Colors.blueGrey, fontSize: 12.0),
+              petition.user.fullName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            Expanded(child: Container()),
+            const SizedBox(height: 15.0),
+            // Fixed-height card: the address takes only the remaining space.
+            Expanded(
+              child: Text(
+                petition.store.address,
+                overflow: TextOverflow.fade,
+                style: const TextStyle(color: Colors.blueGrey, fontSize: 12.0),
+              ),
+            ),
             Row(
               children: [
-                Expanded(child: Container()),
-                Text(
-                    '${(petition.total).toStringAsFixed(kCoinDecimals)} $kCoin',
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                // The total shrinks only if it does not fit (large system
+                // font), so it is always shown whole and never overflows.
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                          '${(petition.total).toStringAsFixed(kCoinDecimals)} $kCoin',
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 15.0),
               ],
             ),

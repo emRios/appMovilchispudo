@@ -28,10 +28,16 @@ class StoreScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                Label(S.of(context).tStore, (S.of(context).tTStore)),
-                Expanded(child: Container()),
-                Text(
-                    '${S.of(context).lDeliveryFee} ${storeController.deliveryFee.toStringAsFixed(kCoinDecimals)} $kCoin'),
+                // Each side takes half of the width and wraps instead of
+                // overflowing with a large system font.
+                Expanded(
+                    child: Label(S.of(context).tStore, (S.of(context).tTStore))),
+                Expanded(
+                  child: Text(
+                    '${S.of(context).lDeliveryFee} ${storeController.deliveryFee.toStringAsFixed(kCoinDecimals)} $kCoin',
+                    textAlign: TextAlign.end,
+                  ),
+                ),
                 const SizedBox(width: kDefaultPadding),
               ],
             ),

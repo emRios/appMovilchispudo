@@ -136,8 +136,9 @@ class AddressDropdown extends StatelessWidget {
               children: [
                 const Icon(Icons.place_outlined, color: kPrimaryColor),
                 const SizedBox(width: kDefaultPadding),
-                Text(addressDropdownController.dropdown.name),
-                Expanded(child: Container()),
+                // The text takes the remaining width and wraps instead of
+                // overflowing with long aliases or a large system font.
+                Expanded(child: Text(addressDropdownController.dropdown.name)),
                 // const Icon(Icons.map_outlined, color: kPrimaryColor),
               ],
             ),

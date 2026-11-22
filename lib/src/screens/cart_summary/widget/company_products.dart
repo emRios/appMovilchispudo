@@ -36,8 +36,11 @@ class CompanyProducts extends StatelessWidget {
                               cartSummaryController.summaries[index].fee.image),
                     ),
                     const SizedBox(width: 20),
-                    Text(cartSummaryController.summaries[index].fee.name),
-                    Expanded(child: Container()),
+                    // Takes the remaining width and wraps instead of
+                    // overflowing with long store names or a large font.
+                    Expanded(
+                        child: Text(
+                            cartSummaryController.summaries[index].fee.name)),
                     SizedBox(
                       width: 28,
                       child: AvatarImage(

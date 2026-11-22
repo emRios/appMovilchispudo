@@ -22,19 +22,36 @@ class InfoRequests extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             const SizedBox(height: 15.0),
-            Text(request.user.fullName),
-            const SizedBox(height: 15.0),
             Text(
-              request.store.address,
-              style: const TextStyle(color: Colors.blueGrey, fontSize: 12.0),
+              request.user.fullName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            Expanded(child: Container()),
+            const SizedBox(height: 15.0),
+            // Fixed-height card: the address takes only the remaining space.
+            Expanded(
+              child: Text(
+                request.store.address,
+                overflow: TextOverflow.fade,
+                style: const TextStyle(color: Colors.blueGrey, fontSize: 12.0),
+              ),
+            ),
             Row(
               children: [
-                Expanded(child: Container()),
-                Text('${(request.total).toStringAsFixed(kCoinDecimals)} $kCoin',
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold)),
+                // The total shrinks only if it does not fit (large system
+                // font), so it is always shown whole and never overflows.
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                          '${(request.total).toStringAsFixed(kCoinDecimals)} $kCoin',
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 15.0),
               ],
             ),

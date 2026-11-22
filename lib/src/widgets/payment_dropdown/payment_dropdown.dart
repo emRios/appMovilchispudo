@@ -50,8 +50,9 @@ class PaymentDropdown extends StatelessWidget {
                   const Icon(Icons.touch_app_outlined, color: kPrimaryColor),
 
                 const SizedBox(width: kDefaultPadding),
-                Text(paymentDropdownController.dropdown.name),
-                Expanded(child: Container()),
+                // The text takes the remaining width and wraps instead of
+                // overflowing with long texts or a large system font.
+                Expanded(child: Text(paymentDropdownController.dropdown.name)),
                 // const Icon(Icons.credit_score_outlined, color: kPrimaryColor),
               ],
             ),

@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_credit_card/credit_card_model.dart';
 //import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:planck/constants/code_error_constant.dart';
 import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/balance_model.dart';
 import 'package:planck/src/models/buy_cart_result.dart';
 import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
+import 'package:planck/src/models/delivery_cost_response.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
 import 'package:planck/src/provider/db_provider.dart';
@@ -69,17 +71,30 @@ class CartSummaryController extends ChangeNotifier {
     return companyIds;
   }
 
+  int _deliveryCodeError = CodeError.none;
+
+  // CodeError.none when the delivery cost was obtained; otherwise the reason
+  // (CodeError.noStoresAvailable when no store of the cart is open).
+  int get deliveryCodeError => _deliveryCodeError;
+
+  // Some stores of the cart are left out of the summary because the server
+  // only returns the fees of the stores that can take the order.
+  bool get hasOmittedStores =>
+      _summaries.isNotEmpty && _summaries.length < _companyIds().length;
+
   loadDeliveryFee() async {
     _products = await DBProvider.db.loadProducts();
     _address = await DBProvider.db.loadAddress();
+    _deliveryCodeError = CodeError.none;
     if (_address == null) {
       _summaries.clear();
       return;
     }
-    List<FeeModel> fees = await marketService.deliveryCost(
+    DeliveryCostResponse response = await marketService.deliveryCostResponse(
         _companyIds().join(','), _address!.location.x, _address!.location.y);
+    _deliveryCodeError = response.codeError;
     _summaries.clear();
-    for (var fee in fees) {
+    for (var fee in response.fees) {
       _summaries.add(CartSummaryModel(
           fee: fee,
           products:

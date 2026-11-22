@@ -165,5 +165,8 @@
     "mChargeVoided" : "The charge to your card was voided.",
     "mChargeNotVoided" : "The charge could not be voided; the amount was added to your balance.",
     "mStoreClosedNoCharge" : "The store is closed; you were not charged.",
-    "mPartialAmountInBalance" : "The amount of the order that was not placed was added to your balance."
+    "mPartialAmountInBalance" : "The amount of the order that was not placed was added to your balance.",
+    "errNoStoresAvailable" : "The store for your order is closed right now; you can pay once it opens.",
+    "mSomeStoresClosed" : "Some stores in your cart are closed; their products are not included in this payment.",
+    "mNothingToPay" : "There are no products to pay for in this order."
 }

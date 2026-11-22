@@ -12,7 +12,8 @@ class PrimaryButton extends StatelessWidget {
   }) : super(key: key);
 
   final String text;
-  final VoidCallback onPressed;
+  // Null disables the button.
+  final VoidCallback? onPressed;
   final Color color;
   final EdgeInsets padding;
   final IconData? icon;

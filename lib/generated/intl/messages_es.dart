@@ -98,6 +98,8 @@ class MessageLookup extends MessageLookupByLibrary {
             "El número de teléfono que proporciono está asignado a una tienda (rol manager) por lo que no puede ser repartidor (rol deliveryman)"),
         "errMinPurchaseAmountCard": m2,
         "errNameUnique": m3,
+        "errNoStoresAvailable": MessageLookupByLibrary.simpleMessage(
+            "La tienda de tu pedido está cerrada en este momento; podrás pagar cuando abra."),
         "errPhoneNumber": MessageLookupByLibrary.simpleMessage(
             "Por favor agrega un número de teléfono"),
         "errPhoneNumberAgain": MessageLookupByLibrary.simpleMessage(
@@ -194,6 +196,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "mEither": MessageLookupByLibrary.simpleMessage("o bien"),
         "mIncorrectLogin": MessageLookupByLibrary.simpleMessage(
             "Usuario o contraseña incorrectos"),
+        "mNothingToPay": MessageLookupByLibrary.simpleMessage(
+            "No hay productos que pagar en este pedido."),
         "mPartialAmountInBalance": MessageLookupByLibrary.simpleMessage(
             "El importe del pedido no creado quedó en tu saldo."),
         "mRAddressRemoved":
@@ -210,6 +214,8 @@ class MessageLookup extends MessageLookupByLibrary {
             "Fondos insuficientes. Por favor, recarga tu saldo"),
         "mRorderFulfilled": MessageLookupByLibrary.simpleMessage(
             "Oops, la solicitud ya se ha atendido"),
+        "mSomeStoresClosed": MessageLookupByLibrary.simpleMessage(
+            "Algunas tiendas de tu carrito están cerradas; sus productos no se incluyen en este pago."),
         "mStoreClosedNoCharge": MessageLookupByLibrary.simpleMessage(
             "La tienda está cerrada; no se hizo ningún cobro."),
         "sFeatured":

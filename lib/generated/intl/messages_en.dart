@@ -99,6 +99,8 @@ class MessageLookup extends MessageLookupByLibrary {
             "The phone number I provide is assigned to a store (manager role) so it cannot deliveryman (deliveryman role)"),
         "errMinPurchaseAmountCard": m2,
         "errNameUnique": m3,
+        "errNoStoresAvailable": MessageLookupByLibrary.simpleMessage(
+            "The store for your order is closed right now; you can pay once it opens."),
         "errPhoneNumber":
             MessageLookupByLibrary.simpleMessage("Please add a phone number"),
         "errPhoneNumberAgain": MessageLookupByLibrary.simpleMessage(
@@ -193,6 +195,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "mEither": MessageLookupByLibrary.simpleMessage("either"),
         "mIncorrectLogin": MessageLookupByLibrary.simpleMessage(
             "Incorrect username or password"),
+        "mNothingToPay": MessageLookupByLibrary.simpleMessage(
+            "There are no products to pay for in this order."),
         "mPartialAmountInBalance": MessageLookupByLibrary.simpleMessage(
             "The amount of the order that was not placed was added to your balance."),
         "mRAddressRemoved":
@@ -209,6 +213,8 @@ class MessageLookup extends MessageLookupByLibrary {
             "Insufficient funds. Please top up your balance"),
         "mRorderFulfilled": MessageLookupByLibrary.simpleMessage(
             "Oops, the request has already been fulfilled"),
+        "mSomeStoresClosed": MessageLookupByLibrary.simpleMessage(
+            "Some stores in your cart are closed; their products are not included in this payment."),
         "mStoreClosedNoCharge": MessageLookupByLibrary.simpleMessage(
             "The store is closed; you were not charged."),
         "sFeatured": MessageLookupByLibrary.simpleMessage("People love them"),

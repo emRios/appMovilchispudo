@@ -9,6 +9,7 @@ import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
 import 'package:planck/src/models/category_model.dart';
 import 'package:planck/src/models/company_model.dart';
+import 'package:planck/src/models/delivery_cost_response.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/market_companies_response.dart';
 import 'package:planck/src/models/order_model.dart';
@@ -75,7 +76,15 @@ class MarketService {
   // companyIds example 1,2,3
   Future<List<FeeModel>> deliveryCost(
       String companyIds, double lt, double lg) async {
-    List<FeeModel> fees = [];
+    DeliveryCostResponse response =
+        await deliveryCostResponse(companyIds, lt, lg);
+    return response.fees;
+  }
+
+  Future<DeliveryCostResponse> deliveryCostResponse(
+      String companyIds, double lt, double lg) async {
+    DeliveryCostResponse response =
+        DeliveryCostResponse(codeError: CodeError.unknown);
     var client = http.Client();
     try {
       final resp = await client.get(
@@ -83,11 +92,18 @@ class MarketService {
             '$kDomain$_urlDeliveryCost/$companyIds?longitude=$lg&latitude=$lt'),
         headers: {'Authorization': 'Bearer ${prefs.token}'},
       );
-      if (resp.statusCode != 200) return fees;
-      Map<String, dynamic> decodedResp = json.decode(resp.body);
+      final decodedResp = json.decode(resp.body);
+      if (resp.statusCode != 200) {
+        if (decodedResp is Map && decodedResp['codeError'] is int) {
+          response.codeError = decodedResp['codeError'];
+        }
+        return response;
+      }
+      List<FeeModel> fees = [];
       for (var item in decodedResp['fees']) {
         fees.add(FeeModel.fromJson(item));
       }
+      response = DeliveryCostResponse(fees: fees);
     } catch (err) {
       if (kDebugMode) {
         print('MarketService deliveryCost: $err');
@@ -95,7 +111,7 @@ class MarketService {
     } finally {
       client.close();
     }
-    return fees;
+    return response;
   }
 
   Future<MarketCompaniesResponse> getCompanies(

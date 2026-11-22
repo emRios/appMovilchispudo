@@ -1490,6 +1490,36 @@ class S {
       args: [],
     );
   }
+
+  /// `The store for your order is closed right now; you can pay once it opens.`
+  String get errNoStoresAvailable {
+    return Intl.message(
+      'The store for your order is closed right now; you can pay once it opens.',
+      name: 'errNoStoresAvailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some stores in your cart are closed; their products are not included in this payment.`
+  String get mSomeStoresClosed {
+    return Intl.message(
+      'Some stores in your cart are closed; their products are not included in this payment.',
+      name: 'mSomeStoresClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `There are no products to pay for in this order.`
+  String get mNothingToPay {
+    return Intl.message(
+      'There are no products to pay for in this order.',
+      name: 'mNothingToPay',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

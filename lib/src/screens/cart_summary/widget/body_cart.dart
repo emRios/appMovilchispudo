@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:planck/constants/code_error_constant.dart';
 import 'package:planck/constants/constants.dart';
 import 'package:planck/constants/types_constant.dart';
 import 'package:planck/generated/l10n.dart';
@@ -34,6 +35,8 @@ class BodyCart extends StatelessWidget {
     final paymentController = Provider.of<PaymentDropdownController>(context);
     final cartSummaryController = Provider.of<CartSummaryController>(context);
     final double width = MediaQuery.of(context).size.width;
+    final s = S.of(context);
+    final int deliveryCodeError = cartSummaryController.deliveryCodeError;
 
     return CustomScrollView(
       slivers: [
@@ -41,6 +44,14 @@ class BodyCart extends StatelessWidget {
         const SliverToBoxAdapter(child: PaymentDropdown()),
         if (cartSummaryController.money > 0)
           SliverToBoxAdapter(child: MoneyInput(cartSummaryController.money)),
+        if (deliveryCodeError != CodeError.none)
+          SliverToBoxAdapter(
+              child: _notice(
+                  deliveryCodeError == CodeError.noStoresAvailable
+                      ? s.errNoStoresAvailable
+                      : s.errUnknown)),
+        if (cartSummaryController.hasOmittedStores)
+          SliverToBoxAdapter(child: _notice(s.mSomeStoresClosed)),
         SliverToBoxAdapter(
             child: CompanyProducts(
                 cartSummaryController: cartSummaryController, width: width)),
@@ -51,12 +62,27 @@ class BodyCart extends StatelessWidget {
     );
   }
 
+  Widget _notice(String message) {
+    return Container(
+      margin: const EdgeInsets.all(kDefaultPadding * .5),
+      padding: const EdgeInsets.all(kDefaultPadding * .75),
+      decoration: BoxDecoration(
+        color: kErrorColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(message, style: const TextStyle(color: Colors.white)),
+    );
+  }
+
   Widget _paymentMethodButton(
       BuildContext context,
       PaymentDropdownController paymentController,
       CartSummaryController cartSummaryController) {
     double total = double.parse(
         cartSummaryController.total.toStringAsFixed(kCoinDecimals));
+    // Without the delivery cost there is nothing that can be paid.
+    final bool canPay =
+        cartSummaryController.deliveryCodeError == CodeError.none;
 
     switch (paymentController.payment.type) {
       case TypesPayment.money:
@@ -66,12 +92,15 @@ class BodyCart extends StatelessWidget {
 
         return PrimaryButton(
           color: Theme.of(context).colorScheme.primary,
-          text: "${S.of(context).bPay} $total $kCoin",
+          text:
+              "${S.of(context).bPay} ${total.toStringAsFixed(kCoinDecimals)} $kCoin",
           icon: Icons.credit_score_outlined,
-          onPressed: () {
-            _onPressedBuy(
-                context, paymentController, cartSummaryController, total);
-          },
+          onPressed: canPay
+              ? () {
+                  _onPressedBuy(
+                      context, paymentController, cartSummaryController, total);
+                }
+              : null,
         );
 
       case TypesPayment.cash:
@@ -80,22 +109,26 @@ class BodyCart extends StatelessWidget {
           text:
               "${S.of(context).bPay} ${total.toStringAsFixed(kCoinDecimals)} $kCoin",
           icon: Icons.payments_outlined,
-          onPressed: () {
-            _onPressedBuy(
-                context, paymentController, cartSummaryController, total);
-          },
+          onPressed: canPay
+              ? () {
+                  _onPressedBuy(
+                      context, paymentController, cartSummaryController, total);
+                }
+              : null,
         );
       default:
         return PrimaryButton(
           color: Theme.of(context).colorScheme.primary,
           text:
               "${S.of(context).bPay} ${total.toStringAsFixed(kCoinDecimals)} $kCoin",
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              backgroundColor: kErrorColor,
-              content: Text(S.of(context).lselectPayment),
-            ));
-          },
+          onPressed: canPay
+              ? () {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    backgroundColor: kErrorColor,
+                    content: Text(S.of(context).lselectPayment),
+                  ));
+                }
+              : null,
         );
     }
   }
@@ -216,9 +249,10 @@ class BodyCart extends StatelessWidget {
       double total) async {
     ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
 
-    if (!_isInvalidPurchase(cartSummaryController, paymentController, total)) {
-      final scaffoldMessenger = ScaffoldMessenger.of(context);
-      _showSnackBar(scaffoldMessenger, S.of(context).bSelectAddress);
+    final String? purchaseError = _purchaseError(
+        context, cartSummaryController, paymentController, total);
+    if (purchaseError != null) {
+      _showSnackBar(ScaffoldMessenger.of(context), purchaseError);
       return;
     }
 
@@ -327,26 +361,32 @@ class BodyCart extends StatelessWidget {
     paymentController.isPaymentSelected = false;
   }
 
-  bool _isInvalidPurchase(CartSummaryController cartSummaryController,
-      PaymentDropdownController paymentController, double total) {
-    if (cartSummaryController.products.isEmpty) {
-      return false;
+  // Returns why the purchase cannot be made, or null when it can.
+  String? _purchaseError(
+      BuildContext context,
+      CartSummaryController cartSummaryController,
+      PaymentDropdownController paymentController,
+      double total) {
+    final s = S.of(context);
+    if (cartSummaryController.products.isEmpty ||
+        cartSummaryController.summaries.isEmpty) {
+      return s.mNothingToPay;
     }
 
     if (paymentController.payment.type == TypesPayment.cash && total <= 0) {
-      return false;
+      return s.mNothingToPay;
     }
 
     if (paymentController.payment.type == TypesPayment.money) {
       if (cartSummaryController.money <= 0 && total <= 0) {
-        return false;
+        return s.mNothingToPay;
       }
       if (total > 0 && total < kMinPurchaseAmountCard) {
-        return false;
+        return s.errMinPurchaseAmountCard(kMinPurchaseAmountCard, kCoin);
       }
     }
 
-    return true; // Sin errores
+    return null;
   }
 
   // Future<AddressModel?> _getAddress() async {

@@ -27,25 +27,33 @@ class DetailsProducts extends StatelessWidget {
     );
   }
 
+  // The lines, the subtotal, the delivery fee and the total are the ones of
+  // the server quote.
   List<DataRow> _dataRows(BuildContext context) {
     List<DataRow> rows = [];
+    final quote = cartSummary.quote;
+    if (quote == null) return rows;
     late String nota;
-    for (var pr in cartSummary.products) {
-      nota = pr.note.isEmpty ? '' : ' (${pr.note})';
+    for (var line in quote.products) {
+      nota = line.note.isEmpty ? '' : ' (${line.note})';
       rows.add(_dataRowElement(
-          c1: '${pr.number}',
-          c2: '${pr.name} $nota',
-          c3: pr.total.toStringAsFixed(kCoinDecimals)));
+          c1: '${line.number}',
+          c2: '${line.name} $nota',
+          c3: line.total.toStringAsFixed(kCoinDecimals)));
     }
 
     rows.add(_dataRowElement(
+        c1: S.of(context).lSubtotal,
+        c3: quote.subtotal.toStringAsFixed(kCoinDecimals)));
+
+    rows.add(_dataRowElement(
         c1: S.of(context).lDeliveryFee,
-        c3: cartSummary.fee.deliveryfee.toStringAsFixed(kCoinDecimals)));
+        c3: quote.deliveryFee.toStringAsFixed(kCoinDecimals)));
 
     rows.add(_dataRowElement(
         selected: true,
         c1: S.of(context).lTotal,
-        c3: cartSummary.total.toStringAsFixed(kCoinDecimals)));
+        c3: quote.total.toStringAsFixed(kCoinDecimals)));
     return rows;
   }
 

@@ -75,6 +75,17 @@ class Tab1Controller with ChangeNotifier {
         0, CategoryModel(id: 0, name: 'All', image: kImageCategoryAll));
   }
 
+  // Marks again which products are in the cart (after it was emptied to add
+  // a product of another company).
+  refreshCartMarks() async {
+    final List<ProductModel> productsCart = await DBProvider.db.loadProducts();
+    for (var product in products) {
+      product.isInCart =
+          productsCart.any((productCart) => productCart.id == product.id);
+    }
+    notifyListeners();
+  }
+
   setProducts(ProductModel product) {
     final index = products.indexWhere((pr) => pr.id == product.id);
     if (index < 0) return;

@@ -26,4 +26,11 @@ class CodeError {
   //The store closed before the order was created.
   //Not to be confused with TypesPayment.money, which has the same value.
   static const int storeClosed = 6002;
+
+  //The total of the order differs from the one the server calculates.
+  //The response brings the new breakdown ("quote").
+  static const int priceChanged = 6003;
+
+  //Some products cannot be sold; the response brings their ids ("productIds").
+  static const int productsUnavailable = 6004;
 }

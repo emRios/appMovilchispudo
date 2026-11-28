@@ -168,5 +168,12 @@
     "mPartialAmountInBalance" : "El importe del pedido no creado quedó en tu saldo.",
     "errNoStoresAvailable" : "La tienda de tu pedido está cerrada en este momento; podrás pagar cuando abra.",
     "mSomeStoresClosed" : "Algunas tiendas de tu carrito están cerradas; sus productos no se incluyen en este pago.",
-    "mNothingToPay" : "No hay productos que pagar en este pedido."
+    "mNothingToPay" : "No hay productos que pagar en este pedido.",
+    "lSubtotal" : "Subtotal",
+    "mPriceChanged" : "El precio de tu pedido cambió: ahora es {total}. ¿Quieres continuar?",
+    "mProductsUnavailable" : "Algunos productos ya no están disponibles y se quitaron de tu carrito.",
+    "mChargeInBalance" : "El cobro de tu tarjeta quedó en tu saldo.",
+    "mOtherCompanyInCart" : "Tu carrito tiene productos de {company}. ¿Vaciarlo y añadir este?",
+    "bEmptyAndAdd" : "Vaciar y añadir",
+    "mSeveralCompanies" : "Tu carrito tiene productos de varias empresas. Deja solo los de una para pagar."
 }

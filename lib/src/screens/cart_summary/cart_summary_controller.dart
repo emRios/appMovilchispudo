@@ -5,14 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_credit_card/credit_card_model.dart';
 //import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:planck/constants/code_error_constant.dart';
+import 'package:planck/constants/constants.dart';
+import 'package:planck/constants/types_constant.dart';
 import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/balance_model.dart';
-import 'package:planck/src/models/buy_cart_result.dart';
 import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
 import 'package:planck/src/models/delivery_cost_response.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
+import 'package:planck/src/models/quote_model.dart';
 import 'package:planck/src/provider/db_provider.dart';
 import 'package:planck/src/services/balance_service.dart';
 import 'package:planck/src/services/market_service.dart';
@@ -23,9 +25,17 @@ import '../../models/confirmPayment_model.dart';
 import '../../services/pdfGenerator.dart';
 //import 'package:planck/src/widgets/credit_card/credit_card_model.dart';
 
+// Result of quoting again right before charging.
+enum QuoteCheck { samePrice, priceChanged, productsRemoved, storeClosed, failed }
+
+// Times the quote is asked again after removing unavailable products.
+const int _maxQuoteAttempts = 3;
+
 class CartSummaryController extends ChangeNotifier {
   final MarketService marketService = MarketService();
 
+  // The cart has the products of a single company: at most one summary, with
+  // the store that takes the order and the quote of the server.
   final List<CartSummaryModel> _summaries = [];
   double _money = 0.0;
   double get money => _money;
@@ -42,6 +52,8 @@ class CartSummaryController extends ChangeNotifier {
   }
 
   List<CartSummaryModel> get summaries => _summaries;
+
+  CartSummaryModel? get summary => _summaries.isEmpty ? null : _summaries.first;
 
   bool get inAsyncCall => _inAsyncCall;
 
@@ -73,75 +85,171 @@ class CartSummaryController extends ChangeNotifier {
 
   int _deliveryCodeError = CodeError.none;
 
-  // CodeError.none when the delivery cost was obtained; otherwise the reason
-  // (CodeError.noStoresAvailable when no store of the cart is open).
+  // CodeError.none when the summary has its quote; otherwise the reason
+  // (CodeError.noStoresAvailable when the store of the cart is closed).
   int get deliveryCodeError => _deliveryCodeError;
 
-  // Some stores of the cart are left out of the summary because the server
-  // only returns the fees of the stores that can take the order.
-  bool get hasOmittedStores =>
-      _summaries.isNotEmpty && _summaries.length < _companyIds().length;
+  bool _hasSeveralCompanies = false;
+
+  // Carts saved before the cart of a single company: nothing can be paid
+  // until only the products of one company are left.
+  bool get hasSeveralCompanies => _hasSeveralCompanies;
+
+  bool _productsRemoved = false;
+
+  // Some products could no longer be sold and left the cart (6004).
+  bool get productsRemoved => _productsRemoved;
+
+  // Total of the quote that the customer saw in the summary.
+  double? _shownTotal;
+
+  // Nothing is charged without the quote of the server.
+  bool get canPay =>
+      _deliveryCodeError == CodeError.none &&
+      !_hasSeveralCompanies &&
+      summary?.quote != null;
 
   loadDeliveryFee() async {
-    _products = await DBProvider.db.loadProducts();
-    _address = await DBProvider.db.loadAddress();
-    _deliveryCodeError = CodeError.none;
-    if (_address == null) {
+    _productsRemoved = false;
+    await _loadSummary();
+  }
+
+  // Loads the cart, keeps the store with the lowest fee and asks for the
+  // quote. Unavailable products leave the cart and the quote is asked again.
+  Future<void> _loadSummary() async {
+    for (int attempt = 0; attempt < _maxQuoteAttempts; attempt++) {
+      _products = await DBProvider.db.loadProducts();
+      _address = await DBProvider.db.loadAddress();
+      _deliveryCodeError = CodeError.none;
       _summaries.clear();
+      _shownTotal = null;
+      _hasSeveralCompanies = _companyIds().length > 1;
+      if (_address == null || _products.isEmpty || _hasSeveralCompanies) {
+        return;
+      }
+
+      DeliveryCostResponse response = await marketService.deliveryCostResponse(
+          _companyIds().join(','), _address!.location.x, _address!.location.y);
+      FeeModel? fee = FeeModel.cheapest(response.fees);
+      if (fee == null) {
+        _deliveryCodeError = response.codeError == CodeError.none
+            ? CodeError.noStoresAvailable
+            : response.codeError;
+        return;
+      }
+
+      CartSummaryModel cartSummary =
+          CartSummaryModel(fee: fee, products: _products);
+      QuoteResponse quote = await marketService.quote(cartSummary, _address!);
+      if (quote.isOk) {
+        cartSummary.quote = quote.quote;
+        _summaries.add(cartSummary);
+        _shownTotal = quote.quote!.total;
+        return;
+      }
+      if (quote.codeError == CodeError.productsUnavailable &&
+          await _removeProducts(quote.productIds)) {
+        _productsRemoved = true;
+        continue;
+      }
+      _deliveryCodeError = quote.codeError == CodeError.storeClosed
+          ? CodeError.noStoresAvailable
+          : CodeError.unknown;
       return;
     }
-    DeliveryCostResponse response = await marketService.deliveryCostResponse(
-        _companyIds().join(','), _address!.location.x, _address!.location.y);
-    _deliveryCodeError = response.codeError;
-    _summaries.clear();
-    for (var fee in response.fees) {
-      _summaries.add(CartSummaryModel(
-          fee: fee,
-          products:
-              products.where((pr) => pr.companyId == fee.companyId).toList()));
+    _deliveryCodeError = CodeError.unknown;
+  }
+
+  // Removes from the cart the products that cannot be sold. False when none
+  // of them was in the cart (asking again would give the same answer).
+  Future<bool> _removeProducts(List<int> productIds) async {
+    bool removed = false;
+    for (var product in _products) {
+      if (productIds.contains(product.id)) {
+        await DBProvider.db.deleteProduct(product);
+        removed = true;
+      }
     }
+    return removed;
   }
 
   AddressModel? _address;
 
-  // Checks again, right before charging, that every store of the summary can
-  // still take the order (the store may have closed since the summary loaded).
-  Future<bool> areStoresAvailable() async {
-    if (_address == null || _summaries.isEmpty) return false;
-    List<FeeModel> fees = await marketService.deliveryCost(
-        _companyIds().join(','), _address!.location.x, _address!.location.y);
-    return _summaries.every(
-        (summary) => fees.any((fee) => fee.storeId == summary.fee.storeId));
-  }
+  static int _cents(double? amount) => ((amount ?? 0) * 100).round();
 
-  // Only the products of the orders that were created leave the cart.
-  Future<BuyCartResult> buy(int typePayment, int? traceId) async {
-    BuyCartResult result = BuyCartResult();
-    if (_address == null) {
-      _summaries.clear();
-      return result;
-    }
+  // Quotes again right before charging (the price, the store or the products
+  // may have changed since the summary loaded). With a new price, the summary
+  // shows it and nothing is charged until the customer accepts it.
+  Future<QuoteCheck> requote() async {
+    final CartSummaryModel? current = summary;
+    if (_address == null || current == null) return QuoteCheck.failed;
     inAsyncCall = true;
-    for (var cartSummary in _summaries) {
-      BuyMarketResponse response = await marketService.buy(
-          cartSummary, _address!, typePayment, traceId!);
-      if (response.isCreated) {
-        result.created++;
-        await DBProvider.db.deleteProductByCompany(cartSummary.fee.companyId);
-      } else {
-        result.failedCodeErrors.add(response.codeError);
-      }
+    QuoteCheck check;
+    QuoteResponse response = await marketService.quote(current, _address!);
+    if (response.isOk) {
+      current.quote = response.quote;
+      check = _cents(response.quote!.total) == _cents(_shownTotal)
+          ? QuoteCheck.samePrice
+          : QuoteCheck.priceChanged;
+    } else if (response.codeError == CodeError.productsUnavailable &&
+        await _removeProducts(response.productIds)) {
+      await _loadSummary();
+      _productsRemoved = true;
+      check = QuoteCheck.productsRemoved;
+    } else if (response.codeError == CodeError.storeClosed) {
+      check = QuoteCheck.storeClosed;
+    } else {
+      check = QuoteCheck.failed;
     }
     inAsyncCall = false;
-    return result;
+    return check;
   }
 
-  double get total {
-    double total = 0.0;
-    for (var summary in summaries) {
-      total += summary.total;
+  // The customer was shown the new price (accepted or not): it becomes the
+  // price they saw.
+  void markPriceSeen() {
+    _shownTotal = summary?.quote?.total;
+    notifyListeners();
+  }
+
+  // Only the products of an order that was created leave the cart. With 6003
+  // the summary takes the new quote (it is bought again only after the
+  // customer accepts it); with 6004 the products leave the cart.
+  Future<BuyMarketResponse> buy(int typePayment, int traceId) async {
+    final CartSummaryModel? current = summary;
+    if (_address == null || current == null || current.quote == null) {
+      return BuyMarketResponse(codeError: CodeError.unknown);
     }
-    return total;
+    inAsyncCall = true;
+    BuyMarketResponse response =
+        await marketService.buy(current, _address!, typePayment, traceId);
+    if (response.isCreated) {
+      await DBProvider.db.deleteProductByCompany(current.fee.companyId);
+    } else if (response.codeError == CodeError.priceChanged &&
+        response.quote != null) {
+      current.quote = response.quote;
+    } else if (response.codeError == CodeError.productsUnavailable &&
+        await _removeProducts(response.productIds)) {
+      await _loadSummary();
+      _productsRemoved = true;
+    }
+    inAsyncCall = false;
+    return response;
+  }
+
+  // Total of the server quote.
+  double get total => summary?.total ?? 0;
+
+  // What the card is charged: with "pay by card", the part of the total that
+  // the balance does not cover; otherwise the whole total.
+  double amountToCharge(int typePayment) {
+    double amount = double.parse(total.toStringAsFixed(kCoinDecimals));
+    if (typePayment == TypesPayment.money) {
+      amount = amount - money;
+      if (amount < 0) amount = 0;
+      amount = double.parse(amount.toStringAsFixed(kCoinDecimals));
+    }
+    return amount;
   }
 
   final BalanceService balanceService = BalanceService();

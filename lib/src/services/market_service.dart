@@ -14,6 +14,7 @@ import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/market_companies_response.dart';
 import 'package:planck/src/models/order_model.dart';
 import 'package:planck/src/models/product_model.dart';
+import 'package:planck/src/models/quote_model.dart';
 import 'package:planck/src/provider/preferences_provider.dart';
 
 const _urlCompanies = 'client/market/companies';
@@ -23,9 +24,17 @@ const _urlOrders = 'client/market/orders';
 const _urlOrder = 'client/market/order/';
 const _urlDeliveryCost = 'client/market/delivery-cost/companies';
 const _urlBuy = 'client/market/buy';
+const _urlQuote = 'client/market/quote';
 const _urlQualify = 'client/market/qualify';
 
 class MarketService {
+  // newClient lets the tests answer the requests (quote, purchase and
+  // delivery cost) without a server.
+  MarketService({http.Client Function()? newClient})
+      : _newClient = newClient ?? http.Client.new;
+
+  final http.Client Function() _newClient;
+
   final prefs = PreferencesProvider();
 
   Future<List<OrderModel>> getOrders() async {
@@ -85,7 +94,7 @@ class MarketService {
       String companyIds, double lt, double lg) async {
     DeliveryCostResponse response =
         DeliveryCostResponse(codeError: CodeError.unknown);
-    var client = http.Client();
+    var client = _newClient();
     try {
       final resp = await client.get(
         Uri.parse(
@@ -200,7 +209,7 @@ class MarketService {
       AddressModel address, int payment, int traceId) async {
     BuyMarketResponse buyResponse =
         BuyMarketResponse(codeError: CodeError.unknown);
-    var client = http.Client();
+    var client = _newClient();
     try {
       final resp = await client.post(Uri.parse('$kDomain$_urlBuy'),
           headers: {
@@ -213,7 +222,10 @@ class MarketService {
       }
       final decodedResp = json.decode(resp.body);
       if (decodedResp is Map && decodedResp['codeError'] is int) {
-        buyResponse.codeError = decodedResp['codeError'];
+        buyResponse = BuyMarketResponse(
+            codeError: decodedResp['codeError'],
+            quote: QuoteModel.tryParse(decodedResp['quote']),
+            productIds: readProductIds(decodedResp['productIds']));
       }
     } catch (err) {
       if (kDebugMode) {
@@ -223,6 +235,40 @@ class MarketService {
       client.close();
     }
     return buyResponse;
+  }
+
+  // Asks the server for the price of the order. It neither writes nor
+  // charges anything.
+  Future<QuoteResponse> quote(
+      CartSummaryModel cartSummary, AddressModel address) async {
+    QuoteResponse quoteResponse = QuoteResponse(codeError: CodeError.unknown);
+    var client = _newClient();
+    try {
+      final resp = await client.post(Uri.parse('$kDomain$_urlQuote'),
+          headers: {
+            'Authorization': 'Bearer ${prefs.token}',
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: cartSummary.toHttpBodyQuote(address));
+      final decodedResp = json.decode(resp.body);
+      if (resp.statusCode == 200 || resp.statusCode == 201) {
+        QuoteModel? quote = QuoteModel.tryParse(decodedResp);
+        if (quote != null) return QuoteResponse(quote: quote);
+        return quoteResponse;
+      }
+      if (decodedResp is Map && decodedResp['codeError'] is int) {
+        quoteResponse = QuoteResponse(
+            codeError: decodedResp['codeError'],
+            productIds: readProductIds(decodedResp['productIds']));
+      }
+    } catch (err) {
+      if (kDebugMode) {
+        print('MarketService quote: $err');
+      }
+    } finally {
+      client.close();
+    }
+    return quoteResponse;
   }
 
   Future<bool> qualify(OrderModel order) async {

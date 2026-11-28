@@ -1520,6 +1520,76 @@ class S {
       args: [],
     );
   }
+
+  /// `Subtotal`
+  String get lSubtotal {
+    return Intl.message(
+      'Subtotal',
+      name: 'lSubtotal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The price of your order changed: it is now {total}. Do you want to continue?`
+  String mPriceChanged(Object total) {
+    return Intl.message(
+      'The price of your order changed: it is now $total. Do you want to continue?',
+      name: 'mPriceChanged',
+      desc: '',
+      args: [total],
+    );
+  }
+
+  /// `Some products are no longer available and were removed from your cart.`
+  String get mProductsUnavailable {
+    return Intl.message(
+      'Some products are no longer available and were removed from your cart.',
+      name: 'mProductsUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The charge to your card was added to your balance.`
+  String get mChargeInBalance {
+    return Intl.message(
+      'The charge to your card was added to your balance.',
+      name: 'mChargeInBalance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your cart has products from {company}. Empty it and add this one?`
+  String mOtherCompanyInCart(Object company) {
+    return Intl.message(
+      'Your cart has products from $company. Empty it and add this one?',
+      name: 'mOtherCompanyInCart',
+      desc: '',
+      args: [company],
+    );
+  }
+
+  /// `Empty and add`
+  String get bEmptyAndAdd {
+    return Intl.message(
+      'Empty and add',
+      name: 'bEmptyAndAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your cart has products from several companies. Keep only one company's products to pay.`
+  String get mSeveralCompanies {
+    return Intl.message(
+      'Your cart has products from several companies. Keep only one company\'s products to pay.',
+      name: 'mSeveralCompanies',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -168,5 +168,12 @@
     "mPartialAmountInBalance" : "The amount of the order that was not placed was added to your balance.",
     "errNoStoresAvailable" : "The store for your order is closed right now; you can pay once it opens.",
     "mSomeStoresClosed" : "Some stores in your cart are closed; their products are not included in this payment.",
-    "mNothingToPay" : "There are no products to pay for in this order."
+    "mNothingToPay" : "There are no products to pay for in this order.",
+    "lSubtotal" : "Subtotal",
+    "mPriceChanged" : "The price of your order changed: it is now {total}. Do you want to continue?",
+    "mProductsUnavailable" : "Some products are no longer available and were removed from your cart.",
+    "mChargeInBalance" : "The charge to your card was added to your balance.",
+    "mOtherCompanyInCart" : "Your cart has products from {company}. Empty it and add this one?",
+    "bEmptyAndAdd" : "Empty and add",
+    "mSeveralCompanies" : "Your cart has products from several companies. Keep only one company's products to pay."
 }

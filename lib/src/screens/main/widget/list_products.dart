@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:planck/src/models/product_model.dart';
 import 'package:planck/src/provider/db_provider.dart';
+import 'package:planck/src/screens/main/tab1_controller.dart';
 import 'package:planck/src/screens/store/widget/info_product.dart';
+import 'package:planck/src/widgets/add_to_cart.dart';
 import 'package:planck/src/widgets/avatar_image.dart';
 import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
 import 'package:planck/src/widgets/product_added_cart.dart';
@@ -38,6 +40,7 @@ class _Product extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final iconCartController = Provider.of<IconCartController>(context);
+    final tab1Controller = Provider.of<Tab1Controller>(context, listen: false);
     final card = SizedBox(
       width: 340,
       height: height,
@@ -63,14 +66,23 @@ class _Product extends StatelessWidget {
             child: InkWell(
                 splashColor: Colors.blueAccent.withOpacity(0.6),
                 onTap: () async {
+                  bool emptied = false;
                   if (!product.isInCart) {
-                    await DBProvider.db.createProduct(product);
+                    // One company per cart: may ask to empty it first.
+                    if (!await addProductToCart(context, product,
+                        cartEmptied: () => emptied = true)) {
+                      return;
+                    }
+                    product.isInCart = true;
                   } else {
                     await DBProvider.db.deleteProduct(product);
+                    product.isInCart = false;
                   }
-                  product.isInCart = !product.isInCart;
                   iconCartController.items =
                       await DBProvider.db.countProducts();
+                  // The featured products of the other company are no longer
+                  // in the cart.
+                  if (emptied) await tab1Controller.refreshCartMarks();
                 }),
           ),
         ),

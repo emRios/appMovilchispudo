@@ -5,7 +5,7 @@ import 'package:planck/constants/constants.dart';
 import 'package:planck/constants/types_constant.dart';
 import 'package:planck/generated/l10n.dart';
 import 'package:planck/src/models/address_model.dart';
-import 'package:planck/src/models/buy_cart_result.dart';
+import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/provider/db_provider.dart';
 import 'package:planck/src/screens/cart_summary/cart_summary_controller.dart';
 import 'package:planck/src/screens/cart_summary/widget/company_products.dart';
@@ -50,8 +50,10 @@ class BodyCart extends StatelessWidget {
                   deliveryCodeError == CodeError.noStoresAvailable
                       ? s.errNoStoresAvailable
                       : s.errUnknown)),
-        if (cartSummaryController.hasOmittedStores)
-          SliverToBoxAdapter(child: _notice(s.mSomeStoresClosed)),
+        if (cartSummaryController.hasSeveralCompanies)
+          SliverToBoxAdapter(child: _notice(s.mSeveralCompanies)),
+        if (cartSummaryController.productsRemoved)
+          SliverToBoxAdapter(child: _notice(s.mProductsUnavailable)),
         SliverToBoxAdapter(
             child: CompanyProducts(
                 cartSummaryController: cartSummaryController, width: width)),
@@ -78,18 +80,14 @@ class BodyCart extends StatelessWidget {
       BuildContext context,
       PaymentDropdownController paymentController,
       CartSummaryController cartSummaryController) {
-    double total = double.parse(
-        cartSummaryController.total.toStringAsFixed(kCoinDecimals));
-    // Without the delivery cost there is nothing that can be paid.
-    final bool canPay =
-        cartSummaryController.deliveryCodeError == CodeError.none;
+    // The amounts come from the quote of the server.
+    final double total =
+        cartSummaryController.amountToCharge(paymentController.payment.type);
+    // Without the quote there is nothing that can be paid.
+    final bool canPay = cartSummaryController.canPay;
 
     switch (paymentController.payment.type) {
       case TypesPayment.money:
-        total = total - cartSummaryController.money;
-        if (total < 0) total = 0;
-        total = double.parse(total.toStringAsFixed(kCoinDecimals));
-
         return PrimaryButton(
           color: Theme.of(context).colorScheme.primary,
           text:
@@ -98,7 +96,7 @@ class BodyCart extends StatelessWidget {
           onPressed: canPay
               ? () {
                   _onPressedBuy(
-                      context, paymentController, cartSummaryController, total);
+                      context, paymentController, cartSummaryController);
                 }
               : null,
         );
@@ -112,7 +110,7 @@ class BodyCart extends StatelessWidget {
           onPressed: canPay
               ? () {
                   _onPressedBuy(
-                      context, paymentController, cartSummaryController, total);
+                      context, paymentController, cartSummaryController);
                 }
               : null,
         );
@@ -242,29 +240,26 @@ class BodyCart extends StatelessWidget {
 // 	  navigator.popUntil((route) => route.isFirst);
 // 	}
 
+  // Times the customer is asked to accept a new price returned by the
+  // purchase (6003) before giving up.
+  static const int _maxPriceChanges = 3;
+
   _onPressedBuy(
       BuildContext context,
       PaymentDropdownController paymentController,
-      CartSummaryController cartSummaryController,
-      double total) async {
+      CartSummaryController cartSummaryController) async {
     ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
+    final int typePayment = paymentController.payment.type;
 
-    final String? purchaseError = _purchaseError(
-        context, cartSummaryController, paymentController, total);
+    final String? purchaseError = _purchaseError(S.of(context),
+        cartSummaryController, paymentController,
+        cartSummaryController.amountToCharge(typePayment));
     if (purchaseError != null) {
       _showSnackBar(ScaffoldMessenger.of(context), purchaseError);
       return;
     }
 
     paymentController.isPaymentSelected = false;
-
-    // final scaffoldMessenger = ScaffoldMessenger.of(context);
-    // final address = await _getAddress();
-
-    // if (address == null || address.id <= 0) {
-    //   _showSnackBar(scaffoldMessenger, S.of(context).bSelectAddress);
-    //   return;
-    // }
 
     final iconCartController =
         Provider.of<IconCartController>(context, listen: false);
@@ -286,26 +281,39 @@ class BodyCart extends StatelessWidget {
       return;
     }
 
-    // AddressModel? address = await DBProvider.db.loadAddress();
+    // Quote again right before charging: the store may have closed, a product
+    // may no longer be sold or the price may have changed since the summary
+    // loaded. Nothing is charged until the customer accepts a new price.
+    switch (await cartSummaryController.requote()) {
+      case QuoteCheck.storeClosed:
+        _showSnackBar(scaffoldMessenger, s.mStoreClosedNoCharge);
+        return;
+      case QuoteCheck.productsRemoved:
+        iconCartController.count();
+        _showSnackBar(scaffoldMessenger, s.mProductsUnavailable);
+        return;
+      case QuoteCheck.failed:
+        _showSnackBar(scaffoldMessenger, s.errUnknown);
+        return;
+      case QuoteCheck.priceChanged:
+        bool accepted = false;
+        if (context.mounted) {
+          accepted =
+              await _confirmNewPrice(context, cartSummaryController.total);
+        }
+        cartSummaryController.markPriceSeen();
+        if (!accepted) return;
+        break;
+      case QuoteCheck.samePrice:
+        break;
+    }
 
-    // if (address == null || address.id <= 0) {
-    //   scaffoldMessenger.showSnackBar(SnackBar(
-    //       backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
-    //   return;
-    // }
-
-    // if (address.id !=
-    //     int.parse(addressDropdownController.dropdown.value.toString())) {
-    //   scaffoldMessenger.showSnackBar(SnackBar(
-    //       backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
-    //   if (kDebugMode) {
-    //     print('Serious error. Address does not correspond');
-    //   }
-    //   return;
-    // }
-
-    if (!await cartSummaryController.areStoresAvailable()) {
-      _showSnackBar(scaffoldMessenger, s.mStoreClosedNoCharge);
+    // The quote may have changed the amount.
+    final double amount = cartSummaryController.amountToCharge(typePayment);
+    final String? amountError =
+        _purchaseError(s, cartSummaryController, paymentController, amount);
+    if (amountError != null) {
+      _showSnackBar(scaffoldMessenger, amountError);
       return;
     }
 
@@ -313,7 +321,7 @@ class BodyCart extends StatelessWidget {
     // {
     if (context.mounted) {
       confirmPaymentResponse = await cartSummaryController.makePayment(
-          context: context, money: total, currency: kCoin);
+          context: context, money: amount, currency: kCoin);
     }
 
     if (!confirmPaymentResponse.success! ||
@@ -324,30 +332,86 @@ class BodyCart extends StatelessWidget {
     }
     // }
 
-    BuyCartResult result = await cartSummaryController.buy(
-        paymentController.payment.type, confirmPaymentResponse.traceId);
+    int traceId = confirmPaymentResponse.traceId!;
+    // Whether the card was charged: then a failed purchase leaves the amount
+    // in the balance (it is not voided until step 12 of the payment cycle).
+    bool charged = amount > 0;
 
-    // No order was created: the cart is kept. With 6002 the server did not
-    // touch the balance, so the card charge is voided.
-    if (result.created == 0) {
-      if (result.isStoreClosed) {
+    BuyMarketResponse response =
+        await cartSummaryController.buy(typePayment, traceId);
+
+    // 6003: the price changed between the quote and the purchase. The summary
+    // shows the new one and nothing is bought until the customer accepts it.
+    for (int attempt = 0;
+        attempt < _maxPriceChanges &&
+            response.codeError == CodeError.priceChanged &&
+            response.quote != null;
+        attempt++) {
+      // The charge is now in the balance.
+      await cartSummaryController.loadBalance();
+      bool accepted = false;
+      if (context.mounted) {
+        accepted = await _confirmNewPrice(context, response.quote!.total);
+      }
+      cartSummaryController.markPriceSeen();
+      if (!accepted) {
+        if (charged) _showSnackBar(scaffoldMessenger, s.mChargeInBalance);
+        return;
+      }
+
+      // "Pay by card": the balance, which already has the charge, may cover
+      // the new total; otherwise the card is charged only the difference.
+      if (typePayment == TypesPayment.money) {
+        final double due = cartSummaryController.amountToCharge(typePayment);
+        if (due > 0) {
+          if (due < kMinPurchaseAmountCard) {
+            _showSnackBar(
+                scaffoldMessenger,
+                _withChargeInBalance(
+                    s,
+                    s.errMinPurchaseAmountCard(kMinPurchaseAmountCard, kCoin),
+                    charged));
+            return;
+          }
+          ConfirmPaymentResponse difference = ConfirmPaymentResponse();
+          if (context.mounted) {
+            difference = await cartSummaryController.makePayment(
+                context: context, money: due, currency: kCoin);
+          }
+          if (difference.success != true ||
+              difference.isPaymentSuccessful() != true) {
+            _showSnackBar(scaffoldMessenger,
+                _withChargeInBalance(s, s.errUnknown, charged));
+            return;
+          }
+          traceId = difference.traceId!;
+          charged = true;
+        }
+      }
+
+      response = await cartSummaryController.buy(typePayment, traceId);
+    }
+
+    if (!response.isCreated) {
+      // The cart is kept (6004 already removed the unavailable products).
+      if (response.codeError == CodeError.storeClosed) {
+        // With 6002 the server did not touch the balance: the charge is voided
+        // as decided for the rejected purchase.
         bool voided = await cartSummaryController.cancelPayment();
         _showSnackBar(scaffoldMessenger,
             '${s.errStoreClosedOrder} ${voided ? s.mChargeVoided : s.mChargeNotVoided}');
+      } else if (response.codeError == CodeError.productsUnavailable) {
+        iconCartController.count();
+        _showSnackBar(scaffoldMessenger,
+            _withChargeInBalance(s, s.mProductsUnavailable, charged));
+      } else if (response.codeError == CodeError.priceChanged) {
+        _showSnackBar(
+            scaffoldMessenger, _withChargeInBalance(s, s.errUnknown, charged));
       } else {
         _showSnackBar(scaffoldMessenger, s.errUnknown);
       }
+      await cartSummaryController.loadBalance();
       return;
-    }
-
-    // Some orders were created: the charge is not voided, the amount of the
-    // rejected ones stays in the balance and only their products stay in the cart.
-    if (result.failed > 0) {
-      _showSnackBar(
-          scaffoldMessenger,
-          result.isStoreClosed
-              ? '${s.errStoreClosedOrder} ${s.mPartialAmountInBalance}'
-              : s.errUnknown);
     }
 
     navigator.popUntil((route) => route.isFirst);
@@ -361,13 +425,37 @@ class BodyCart extends StatelessWidget {
     paymentController.isPaymentSelected = false;
   }
 
+  String _withChargeInBalance(S s, String message, bool charged) =>
+      charged ? '$message ${s.mChargeInBalance}' : message;
+
+  // Shows the new total of the order; true when the customer accepts it.
+  Future<bool> _confirmNewPrice(BuildContext context, double total) async {
+    final s = S.of(context);
+    final bool? accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        content: Text(
+            s.mPriceChanged('${total.toStringAsFixed(kCoinDecimals)} $kCoin')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(s.bCancel)),
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(s.bAccept)),
+        ],
+      ),
+    );
+    return accepted == true;
+  }
+
   // Returns why the purchase cannot be made, or null when it can.
   String? _purchaseError(
-      BuildContext context,
+      S s,
       CartSummaryController cartSummaryController,
       PaymentDropdownController paymentController,
       double total) {
-    final s = S.of(context);
     if (cartSummaryController.products.isEmpty ||
         cartSummaryController.summaries.isEmpty) {
       return s.mNothingToPay;

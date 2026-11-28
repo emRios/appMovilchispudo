@@ -47,6 +47,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m10(alias) => "Cerca de ${alias}";
 
+  static String m11(total) =>
+      "El precio de tu pedido cambió: ahora es ${total}. ¿Quieres continuar?";
+
+  static String m12(company) =>
+      "Tu carrito tiene productos de ${company}. ¿Vaciarlo y añadir este?";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
         "bAccept": MessageLookupByLibrary.simpleMessage("Aceptar"),
@@ -198,6 +204,16 @@ class MessageLookup extends MessageLookupByLibrary {
             "Usuario o contraseña incorrectos"),
         "mNothingToPay": MessageLookupByLibrary.simpleMessage(
             "No hay productos que pagar en este pedido."),
+        "lSubtotal": MessageLookupByLibrary.simpleMessage("Subtotal"),
+        "mPriceChanged": m11,
+        "mProductsUnavailable": MessageLookupByLibrary.simpleMessage(
+            "Algunos productos ya no están disponibles y se quitaron de tu carrito."),
+        "mChargeInBalance": MessageLookupByLibrary.simpleMessage(
+            "El cobro de tu tarjeta quedó en tu saldo."),
+        "mOtherCompanyInCart": m12,
+        "bEmptyAndAdd": MessageLookupByLibrary.simpleMessage("Vaciar y añadir"),
+        "mSeveralCompanies": MessageLookupByLibrary.simpleMessage(
+            "Tu carrito tiene productos de varias empresas. Deja solo los de una para pagar."),
         "mPartialAmountInBalance": MessageLookupByLibrary.simpleMessage(
             "El importe del pedido no creado quedó en tu saldo."),
         "mRAddressRemoved":

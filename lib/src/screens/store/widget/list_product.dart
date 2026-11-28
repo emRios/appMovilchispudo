@@ -3,6 +3,7 @@ import 'package:planck/src/models/product_model.dart';
 import 'package:planck/src/provider/db_provider.dart';
 import 'package:planck/src/screens/main/tab1_controller.dart';
 import 'package:planck/src/screens/store/widget/info_product.dart';
+import 'package:planck/src/widgets/add_to_cart.dart';
 import 'package:planck/src/widgets/avatar_image.dart';
 import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
 import 'package:planck/src/widgets/product_added_cart.dart';
@@ -56,15 +57,25 @@ class _Product extends StatelessWidget {
             child: InkWell(
                 splashColor: Colors.blueAccent.withOpacity(0.6),
                 onTap: () async {
+                  bool emptied = false;
                   if (!product.isInCart) {
-                    await DBProvider.db.createProduct(product);
+                    // One company per cart: may ask to empty it first.
+                    if (!await addProductToCart(context, product,
+                        cartEmptied: () => emptied = true)) {
+                      return;
+                    }
+                    product.isInCart = true;
                   } else {
                     await DBProvider.db.deleteProduct(product);
+                    product.isInCart = false;
                   }
-                  product.isInCart = !product.isInCart;
                   iconCartController.items =
                       await DBProvider.db.countProducts();
-                  tab1Controller.setProducts(product);
+                  if (emptied) {
+                    await tab1Controller.refreshCartMarks();
+                  } else {
+                    tab1Controller.setProducts(product);
+                  }
                 }),
           ),
         ),

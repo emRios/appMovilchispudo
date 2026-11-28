@@ -24,6 +24,16 @@ class FeeModel {
         deliveryfee: json["deliveryfee"].toDouble(),
       );
 
+  // The delivery cost returns every open store of the company; the order goes
+  // to the one with the lowest fee (with a tie, the first one returned).
+  static FeeModel? cheapest(List<FeeModel> fees) {
+    FeeModel? best;
+    for (var fee in fees) {
+      if (best == null || fee.deliveryfee < best.deliveryfee) best = fee;
+    }
+    return best;
+  }
+
   Map<String, dynamic> toJson() => {
         "name": name,
         "marker": marker,

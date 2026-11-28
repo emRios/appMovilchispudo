@@ -5,6 +5,7 @@ import 'package:planck/src/screens/cart/cart_controller.dart';
 import 'package:planck/src/screens/cart/widget/cart_body.dart';
 import 'package:planck/src/screens/cart_summary/cart_summary_screen.dart';
 import 'package:planck/src/screens/login/login_screen.dart';
+import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
 import 'package:planck/src/widgets/image_is_empty.dart';
 import 'package:planck/src/widgets/secondary_button.dart';
 import 'package:provider/provider.dart';
@@ -38,11 +39,19 @@ class CartScreen extends StatelessWidget {
                         if (cartController.products.length <= 0) return;
                         FocusScope.of(context).requestFocus(FocusNode());
                         if (pref.isAuth) {
+                          final iconCartController =
+                              Provider.of<IconCartController>(context,
+                                  listen: false);
+                          // The summary may remove products that can no
+                          // longer be sold: the cart is loaded again.
                           Navigator.push(
                               context,
                               MaterialPageRoute(
                                   builder: (context) =>
-                                      const CartSummaryScreen()));
+                                      const CartSummaryScreen())).then((_) {
+                            cartController.loadProducts();
+                            iconCartController.count();
+                          });
                         } else {
                           Navigator.of(context).pushAndRemoveUntil(
                               MaterialPageRoute(

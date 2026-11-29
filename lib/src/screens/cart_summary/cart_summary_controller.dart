@@ -11,11 +11,15 @@ import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/balance_model.dart';
 import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
+import 'package:planck/src/models/checkout_model.dart';
 import 'package:planck/src/models/delivery_cost_response.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
 import 'package:planck/src/models/quote_model.dart';
 import 'package:planck/src/provider/db_provider.dart';
+import 'package:planck/src/provider/preferences_provider.dart';
+import 'package:planck/src/provider/purchase_key_store.dart';
+import 'package:planck/src/screens/cart_summary/checkout_attempt.dart';
 import 'package:planck/src/services/balance_service.dart';
 import 'package:planck/src/services/market_service.dart';
 import 'package:planck/src/services/payment_service.dart';
@@ -237,6 +241,90 @@ class CartSummaryController extends ChangeNotifier {
     return response;
   }
 
+  final PurchaseKeyStore _purchaseKeys = PurchaseKeyStore();
+
+  // New purchase in a single request (POST client/market/checkout): cash, or
+  // "pay by card" with the credit switched on and covering the whole order.
+  // Like buy(): only an order that was created empties the cart; with 6003
+  // the summary takes the new quote, with 6004 the products leave the cart,
+  // and with 6005 the credit is read again (it may have changed).
+  Future<CheckoutResponse> checkout(int typePayment) async {
+    final CartSummaryModel? current = summary;
+    if (_address == null || current == null || current.quote == null) {
+      return CheckoutResponse(codeError: CodeError.unknown);
+    }
+    inAsyncCall = true;
+    final bool credit = typePayment != TypesPayment.cash && _useCredit;
+    final String purchase = PurchaseKeyStore.purchaseOf(
+        PreferencesProvider().user.id,
+        current.fee.storeId,
+        typePayment,
+        current.products.map((p) => MapEntry(p.id, p.number)),
+        address: _address!.address,
+        latitude: _address!.location.x,
+        longitude: _address!.location.y);
+    CheckoutResponse response = await sendCheckout(
+        _purchaseKeys,
+        purchase,
+        (purchaseKey) => marketService.checkout(
+            current, _address!, typePayment, credit, purchaseKey));
+    if (response.isCreated) {
+      await DBProvider.db.deleteProductByCompany(current.fee.companyId);
+    } else if (response.codeError == CodeError.priceChanged &&
+        response.quote != null) {
+      current.quote = response.quote;
+    } else if (response.codeError == CodeError.productsUnavailable &&
+        await _removeProducts(response.productIds)) {
+      await _loadSummary();
+      _productsRemoved = true;
+    } else if (response.codeError == CodeError.cardRequired) {
+      await loadBalance();
+    }
+    inAsyncCall = false;
+    return response;
+  }
+
+  bool _useCredit = true;
+
+  // Credit switch, on by default each time the summary opens. Cash never uses
+  // the credit, whatever the switch says.
+  bool get useCredit => _useCredit;
+
+  set useCredit(bool useCredit) {
+    _useCredit = useCredit;
+    notifyListeners();
+  }
+
+  // Credit that the purchase will use: none in cash or with the switch off;
+  // otherwise the credit, up to the total.
+  double creditToUse(int typePayment) => creditToUseFor(
+      typePayment: typePayment,
+      useCredit: _useCredit,
+      credit: money,
+      total: total);
+
+  // What is left to pay after the credit: in cash, the whole total to the
+  // deliveryman; with "pay by card", what the card is charged.
+  double remainingToPay(int typePayment) => remainingToPayFor(
+      typePayment: typePayment,
+      useCredit: _useCredit,
+      credit: money,
+      total: total);
+
+  // Whether the purchase goes by the new route: cash, or "pay by card" with
+  // the credit covering the whole order. Otherwise the card is charged by the
+  // old flow (until step 14 of the payment cycle).
+  bool usesCheckout(int typePayment) => usesCheckoutFor(
+      typePayment: typePayment,
+      useCredit: _useCredit,
+      credit: money,
+      total: total);
+
+  // "Pay by card" with the credit switched off cannot be paid until step 14:
+  // the old card flow always takes the credit first (decided 2026-11-29).
+  bool cardWithoutCreditBlocked(int typePayment) =>
+      typePayment == TypesPayment.money && !_useCredit;
+
   // Total of the server quote.
   double get total => summary?.total ?? 0;
 
@@ -257,6 +345,8 @@ class CartSummaryController extends ChangeNotifier {
   loadBalance() async {
     BalanceModel? balance = await balanceService.getBalance();
     if (balance == null) return;
+    // Without credit the switch is not shown: it goes back to on.
+    if (balance.money <= 0) _useCredit = true;
     money = balance.money;
   }
 

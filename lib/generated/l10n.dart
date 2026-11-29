@@ -1600,6 +1600,146 @@ class S {
       args: [],
     );
   }
+
+  /// `Use my credit`
+  String get lUseCredit {
+    return Intl.message(
+      'Use my credit',
+      name: 'lUseCredit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Available`
+  String get lCreditAvailable {
+    return Intl.message(
+      'Available',
+      name: 'lCreditAvailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Credit is not used when paying in cash.`
+  String get lCreditNotWithCash {
+    return Intl.message(
+      'Credit is not used when paying in cash.',
+      name: 'lCreditNotWithCash',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Credit to be used`
+  String get lCreditToUse {
+    return Intl.message(
+      'Credit to be used',
+      name: 'lCreditToUse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Left to pay`
+  String get lRemainingToPay {
+    return Intl.message(
+      'Left to pay',
+      name: 'lRemainingToPay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In cash to the delivery person`
+  String get lCashToDeliveryman {
+    return Intl.message(
+      'In cash to the delivery person',
+      name: 'lCashToDeliveryman',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `By card`
+  String get lWithCard {
+    return Intl.message(
+      'By card',
+      name: 'lWithCard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `For now, to keep your credit, pay in cash.`
+  String get mCardWithoutCredit {
+    return Intl.message(
+      'For now, to keep your credit, pay in cash.',
+      name: 'mCardWithoutCredit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `We do not know whether your order was created. Check "Orders" before paying again.`
+  String get mCheckoutNoAnswer {
+    return Intl.message(
+      'We do not know whether your order was created. Check "Orders" before paying again.',
+      name: 'mCheckoutNoAnswer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your credit no longer covers this order. Pay in cash or by card.`
+  String get mCreditNotEnough {
+    return Intl.message(
+      'Your credit no longer covers this order. Pay in cash or by card.',
+      name: 'mCreditNotEnough',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your order was created`
+  String get tOrderCreated {
+    return Intl.message(
+      'Your order was created',
+      name: 'tOrderCreated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paid with your credit`
+  String get lPaidWithCredit {
+    return Intl.message(
+      'Paid with your credit',
+      name: 'lPaidWithCredit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You pay the delivery person in cash`
+  String get lPayCashOnDelivery {
+    return Intl.message(
+      'You pay the delivery person in cash',
+      name: 'lPayCashOnDelivery',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Charged to your card`
+  String get lChargedToCard {
+    return Intl.message(
+      'Charged to your card',
+      name: 'lChargedToCard',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

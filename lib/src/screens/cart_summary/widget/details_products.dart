@@ -16,7 +16,9 @@ class DetailsProducts extends StatelessWidget {
     return DataTable(
       sortColumnIndex: 2,
       sortAscending: false,
-      columnSpacing: 0,
+      // Without space between columns the headers ran together
+      // ("CantidadProducto").
+      columnSpacing: kDefaultPadding,
       horizontalMargin: 20,
       columns: [
         DataColumn(label: Text(S.of(context).lNumber)),

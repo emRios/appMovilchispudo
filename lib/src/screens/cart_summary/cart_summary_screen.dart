@@ -22,6 +22,8 @@ class CartSummaryScreen extends StatelessWidget {
             child: const BodyCart(),
           ),
         ),
+        // Fixed at the bottom, outside the part that scrolls.
+        bottomNavigationBar: const PayBar(),
       ),
     );
   }

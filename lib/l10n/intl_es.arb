@@ -176,5 +176,19 @@
     "mChargeInBalance" : "El cobro de tu tarjeta quedó en tu saldo.",
     "mOtherCompanyInCart" : "Tu carrito tiene productos de {company}. ¿Vaciarlo y añadir este?",
     "bEmptyAndAdd" : "Vaciar y añadir",
-    "mSeveralCompanies" : "Tu carrito tiene productos de varias empresas. Deja solo los de una para pagar."
+    "mSeveralCompanies" : "Tu carrito tiene productos de varias empresas. Deja solo los de una para pagar.",
+    "lUseCredit" : "Usar mi crédito",
+    "lCreditAvailable" : "Disponible",
+    "lCreditNotWithCash" : "El crédito no se usa al pagar en efectivo.",
+    "lCreditToUse" : "Crédito que se usará",
+    "lRemainingToPay" : "Falta por pagar",
+    "lCashToDeliveryman" : "En efectivo al repartidor",
+    "lWithCard" : "Con tarjeta",
+    "mCardWithoutCredit" : "Por ahora, para no usar tu crédito paga en efectivo.",
+    "mCheckoutNoAnswer" : "No sabemos si tu pedido se creó. Revisa «Pedidos» antes de volver a pagar.",
+    "mCreditNotEnough" : "Tu crédito ya no alcanza para este pedido. Paga en efectivo o con tarjeta.",
+    "tOrderCreated" : "Tu pedido se creó",
+    "lPaidWithCredit" : "Pagado con tu crédito",
+    "lPayCashOnDelivery" : "Pagas en efectivo al repartidor",
+    "lChargedToCard" : "Cobrado a tu tarjeta"
 }

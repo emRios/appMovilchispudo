@@ -55,6 +55,34 @@ class MessageLookup extends MessageLookupByLibrary {
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+        "mCheckoutNoAnswer":
+            MessageLookupByLibrary.simpleMessage("We do not know whether your order was created. Check \"Orders\" before paying again."),
+        "mCreditNotEnough":
+            MessageLookupByLibrary.simpleMessage("Your credit no longer covers this order. Pay in cash or by card."),
+        "tOrderCreated":
+            MessageLookupByLibrary.simpleMessage("Your order was created"),
+        "lPaidWithCredit":
+            MessageLookupByLibrary.simpleMessage("Paid with your credit"),
+        "lPayCashOnDelivery":
+            MessageLookupByLibrary.simpleMessage("You pay the delivery person in cash"),
+        "lChargedToCard":
+            MessageLookupByLibrary.simpleMessage("Charged to your card"),
+        "lUseCredit":
+            MessageLookupByLibrary.simpleMessage("Use my credit"),
+        "lCreditAvailable":
+            MessageLookupByLibrary.simpleMessage("Available"),
+        "lCreditNotWithCash":
+            MessageLookupByLibrary.simpleMessage("Credit is not used when paying in cash."),
+        "lCreditToUse":
+            MessageLookupByLibrary.simpleMessage("Credit to be used"),
+        "lRemainingToPay":
+            MessageLookupByLibrary.simpleMessage("Left to pay"),
+        "lCashToDeliveryman":
+            MessageLookupByLibrary.simpleMessage("In cash to the delivery person"),
+        "lWithCard":
+            MessageLookupByLibrary.simpleMessage("By card"),
+        "mCardWithoutCredit":
+            MessageLookupByLibrary.simpleMessage("For now, to keep your credit, pay in cash."),
         "bAccept": MessageLookupByLibrary.simpleMessage("Accept"),
         "bCancel": MessageLookupByLibrary.simpleMessage("Cancel"),
         "bChangePassword":

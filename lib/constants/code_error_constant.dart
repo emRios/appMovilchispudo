@@ -33,4 +33,11 @@ class CodeError {
 
   //Some products cannot be sold; the response brings their ids ("productIds").
   static const int productsUnavailable = 6004;
+
+  //Paid in the app and the client credit does not cover the order: the card
+  //is needed (new purchase, POST client/market/checkout).
+  static const int cardRequired = 6005;
+
+  //The purchase key was already used for a different purchase (new purchase).
+  static const int purchaseKeyUsed = 6006;
 }

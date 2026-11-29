@@ -55,6 +55,34 @@ class MessageLookup extends MessageLookupByLibrary {
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+        "mCheckoutNoAnswer":
+            MessageLookupByLibrary.simpleMessage("No sabemos si tu pedido se creó. Revisa «Pedidos» antes de volver a pagar."),
+        "mCreditNotEnough":
+            MessageLookupByLibrary.simpleMessage("Tu crédito ya no alcanza para este pedido. Paga en efectivo o con tarjeta."),
+        "tOrderCreated":
+            MessageLookupByLibrary.simpleMessage("Tu pedido se creó"),
+        "lPaidWithCredit":
+            MessageLookupByLibrary.simpleMessage("Pagado con tu crédito"),
+        "lPayCashOnDelivery":
+            MessageLookupByLibrary.simpleMessage("Pagas en efectivo al repartidor"),
+        "lChargedToCard":
+            MessageLookupByLibrary.simpleMessage("Cobrado a tu tarjeta"),
+        "lUseCredit":
+            MessageLookupByLibrary.simpleMessage("Usar mi crédito"),
+        "lCreditAvailable":
+            MessageLookupByLibrary.simpleMessage("Disponible"),
+        "lCreditNotWithCash":
+            MessageLookupByLibrary.simpleMessage("El crédito no se usa al pagar en efectivo."),
+        "lCreditToUse":
+            MessageLookupByLibrary.simpleMessage("Crédito que se usará"),
+        "lRemainingToPay":
+            MessageLookupByLibrary.simpleMessage("Falta por pagar"),
+        "lCashToDeliveryman":
+            MessageLookupByLibrary.simpleMessage("En efectivo al repartidor"),
+        "lWithCard":
+            MessageLookupByLibrary.simpleMessage("Con tarjeta"),
+        "mCardWithoutCredit":
+            MessageLookupByLibrary.simpleMessage("Por ahora, para no usar tu crédito paga en efectivo."),
         "bAccept": MessageLookupByLibrary.simpleMessage("Aceptar"),
         "bCancel": MessageLookupByLibrary.simpleMessage("Cancelar"),
         "bChangePassword":

@@ -176,5 +176,19 @@
     "mChargeInBalance" : "The charge to your card was added to your balance.",
     "mOtherCompanyInCart" : "Your cart has products from {company}. Empty it and add this one?",
     "bEmptyAndAdd" : "Empty and add",
-    "mSeveralCompanies" : "Your cart has products from several companies. Keep only one company's products to pay."
+    "mSeveralCompanies" : "Your cart has products from several companies. Keep only one company's products to pay.",
+    "lUseCredit" : "Use my credit",
+    "lCreditAvailable" : "Available",
+    "lCreditNotWithCash" : "Credit is not used when paying in cash.",
+    "lCreditToUse" : "Credit to be used",
+    "lRemainingToPay" : "Left to pay",
+    "lCashToDeliveryman" : "In cash to the delivery person",
+    "lWithCard" : "By card",
+    "mCardWithoutCredit" : "For now, to keep your credit, pay in cash.",
+    "mCheckoutNoAnswer" : "We do not know whether your order was created. Check \"Orders\" before paying again.",
+    "mCreditNotEnough" : "Your credit no longer covers this order. Pay in cash or by card.",
+    "tOrderCreated" : "Your order was created",
+    "lPaidWithCredit" : "Paid with your credit",
+    "lPayCashOnDelivery" : "You pay the delivery person in cash",
+    "lChargedToCard" : "Charged to your card"
 }

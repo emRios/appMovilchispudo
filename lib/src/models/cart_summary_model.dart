@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:planck/constants/constants.dart';
+import 'package:planck/constants/types_constant.dart';
 import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
@@ -30,6 +31,25 @@ class CartSummaryModel {
         "products": List<dynamic>.from(products.map(
             (x) => {"id": x.id, "number": x.number, "note": x.note})),
         "location": address.location.toJson(),
+      });
+
+  // Body of POST client/market/checkout: no prices, delivery fee or payment
+  // trace (the server rejects unknown fields). Cash never uses the credit.
+  Object toHttpBodyCheckout(AddressModel address, int payment, bool useCredit,
+          String purchaseKey) =>
+      jsonEncode({
+        "store": {"id": fee.storeId},
+        "products": List<dynamic>.from(products.map(
+            (x) => {"id": x.id, "number": x.number, "note": x.note})),
+        "location": address.location.toJson(),
+        "address": address.address.trim(),
+        "note": address.alias.trim(),
+        //Date in the client's time zone.
+        "orderedAt": DateTime.now().toString().split(' ')[0],
+        "payment": payment,
+        "useCredit": payment == TypesPayment.cash ? false : useCredit,
+        "total": double.parse(total.toStringAsFixed(kCoinDecimals)),
+        "purchaseKey": purchaseKey,
       });
 
   // The server ignores the prices of the products and the delivery fee, and

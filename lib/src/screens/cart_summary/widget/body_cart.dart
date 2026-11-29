@@ -6,16 +6,19 @@ import 'package:planck/constants/types_constant.dart';
 import 'package:planck/generated/l10n.dart';
 import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/buy_market_response.dart';
+import 'package:planck/src/models/checkout_model.dart';
 import 'package:planck/src/provider/db_provider.dart';
 import 'package:planck/src/screens/cart_summary/cart_summary_controller.dart';
 import 'package:planck/src/screens/cart_summary/widget/company_products.dart';
+import 'package:planck/src/screens/cart_summary/widget/credit_switch.dart';
+import 'package:planck/src/screens/cart_summary/widget/payment_breakdown.dart';
+import 'package:planck/src/screens/cart_summary/widget/payment_split_dialog.dart';
 import 'package:planck/src/screens/main/tab1_controller.dart';
 import 'package:planck/src/screens/main/tab2_controller.dart';
 import 'package:planck/src/screens/main/tab_main_controller.dart';
 import 'package:planck/src/widgets/address_dropdown/address_dropdown.dart';
 import 'package:planck/src/widgets/address_dropdown/address_dropdown_controller.dart';
 import 'package:planck/src/widgets/icon_cart/icon_cart_controller.dart';
-import 'package:planck/src/widgets/money_input.dart';
 import 'package:planck/src/widgets/payment_dropdown/payment_dropdown.dart';
 import 'package:planck/src/widgets/payment_dropdown/payment_dropdown_controller.dart';
 import 'package:planck/src/widgets/primary_button.dart';
@@ -43,7 +46,13 @@ class BodyCart extends StatelessWidget {
         const SliverToBoxAdapter(child: AddressDropdown(isScreenMain: false)),
         const SliverToBoxAdapter(child: PaymentDropdown()),
         if (cartSummaryController.money > 0)
-          SliverToBoxAdapter(child: MoneyInput(cartSummaryController.money)),
+          SliverToBoxAdapter(
+              child: CreditSwitch(
+                  credit: cartSummaryController.money,
+                  useCredit: cartSummaryController.useCredit,
+                  typePayment: paymentController.payment.type,
+                  onChanged: (value) =>
+                      cartSummaryController.useCredit = value)),
         if (deliveryCodeError != CodeError.none)
           SliverToBoxAdapter(
               child: _notice(
@@ -57,9 +66,16 @@ class BodyCart extends StatelessWidget {
         SliverToBoxAdapter(
             child: CompanyProducts(
                 cartSummaryController: cartSummaryController, width: width)),
-        SliverToBoxAdapter(
-            child: _paymentMethodButton(
-                context, paymentController, cartSummaryController)),
+        if (cartSummaryController.canPay &&
+            paymentController.payment.type != TypesPayment.none)
+          SliverToBoxAdapter(
+              child: PaymentBreakdown(
+                  cartSummaryController: cartSummaryController,
+                  typePayment: paymentController.payment.type)),
+        if (cartSummaryController
+            .cardWithoutCreditBlocked(paymentController.payment.type))
+          SliverToBoxAdapter(child: _notice(s.mCardWithoutCredit)),
+        // The "Pay" button is not here: it is fixed at the bottom (PayBar).
       ],
     );
   }
@@ -80,11 +96,22 @@ class BodyCart extends StatelessWidget {
       BuildContext context,
       PaymentDropdownController paymentController,
       CartSummaryController cartSummaryController) {
-    // The amounts come from the quote of the server.
+    final int typePayment = paymentController.payment.type;
+    final bool blocked =
+        cartSummaryController.cardWithoutCreditBlocked(typePayment);
+    // The amounts come from the quote of the server. By the new route (cash,
+    // or the credit covering the order) the button shows the total of the
+    // order; the old card flow shows what the card is charged.
     final double total =
-        cartSummaryController.amountToCharge(paymentController.payment.type);
-    // Without the quote there is nothing that can be paid.
-    final bool canPay = cartSummaryController.canPay;
+        cartSummaryController.usesCheckout(typePayment) || blocked
+            ? cartSummaryController.total
+            : cartSummaryController.amountToCharge(typePayment);
+    // Without the quote there is nothing that can be paid. "Pay by card" with
+    // the credit switched off cannot be paid until step 14. The button is
+    // outside the loading overlay, so it is disabled while loading.
+    final bool canPay = cartSummaryController.canPay &&
+        !blocked &&
+        !cartSummaryController.inAsyncCall;
 
     switch (paymentController.payment.type) {
       case TypesPayment.money:
@@ -251,6 +278,12 @@ class BodyCart extends StatelessWidget {
     ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
     final int typePayment = paymentController.payment.type;
 
+    if (cartSummaryController.cardWithoutCreditBlocked(typePayment)) {
+      _showSnackBar(
+          ScaffoldMessenger.of(context), S.of(context).mCardWithoutCredit);
+      return;
+    }
+
     final String? purchaseError = _purchaseError(S.of(context),
         cartSummaryController, paymentController,
         cartSummaryController.amountToCharge(typePayment));
@@ -289,8 +322,8 @@ class BodyCart extends StatelessWidget {
         _showSnackBar(scaffoldMessenger, s.mStoreClosedNoCharge);
         return;
       case QuoteCheck.productsRemoved:
+        // The summary already shows the notice of the removed products.
         iconCartController.count();
-        _showSnackBar(scaffoldMessenger, s.mProductsUnavailable);
         return;
       case QuoteCheck.failed:
         _showSnackBar(scaffoldMessenger, s.errUnknown);
@@ -306,6 +339,24 @@ class BodyCart extends StatelessWidget {
         break;
       case QuoteCheck.samePrice:
         break;
+    }
+
+    // Cash, or the credit covering the whole order: the new purchase in a
+    // single request, without the card. The card keeps the old flow below
+    // until step 14 of the payment cycle.
+    if (cartSummaryController.usesCheckout(typePayment)) {
+      bool created = false;
+      if (context.mounted) {
+        created = await _checkout(context, cartSummaryController, typePayment);
+      }
+      if (!created) return;
+      navigator.popUntil((route) => route.isFirst);
+      tabManController.currentScreen = 1;
+      tab1Controller.load();
+      tab2Controller.loadOrders();
+      iconCartController.count();
+      paymentController.isPaymentSelected = false;
+      return;
     }
 
     // The quote may have changed the amount.
@@ -428,6 +479,71 @@ class BodyCart extends StatelessWidget {
   String _withChargeInBalance(S s, String message, bool charged) =>
       charged ? '$message ${s.mChargeInBalance}' : message;
 
+  // New purchase (cash, or the credit covering the order), with the codes of
+  // the contract of step 11 of the server. True when the order was created;
+  // then the customer has been shown how it is paid.
+  Future<bool> _checkout(BuildContext context,
+      CartSummaryController cartSummaryController, int typePayment) async {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final iconCartController =
+        Provider.of<IconCartController>(context, listen: false);
+    final s = S.of(context);
+
+    CheckoutResponse response =
+        await cartSummaryController.checkout(typePayment);
+
+    // 6003: nothing was saved. The summary shows the new price and the
+    // purchase is repeated (same key) only if the customer accepts it.
+    for (int attempt = 0;
+        attempt < _maxPriceChanges &&
+            response.codeError == CodeError.priceChanged &&
+            response.quote != null;
+        attempt++) {
+      // With the context of the navigator: the summary may no longer be
+      // mounted after other dialogs (see showPaymentSplitDialog).
+      bool accepted = false;
+      if (navigator.mounted) {
+        accepted =
+            await _confirmNewPrice(navigator.context, response.quote!.total);
+      }
+      cartSummaryController.markPriceSeen();
+      if (!accepted) return false;
+      // The credit may not cover the new total: then the card is needed.
+      if (!cartSummaryController.usesCheckout(typePayment)) {
+        _showSnackBar(scaffoldMessenger, s.mCreditNotEnough);
+        return false;
+      }
+      response = await cartSummaryController.checkout(typePayment);
+    }
+
+    if (response.isCreated) {
+      if (navigator.mounted) {
+        await showPaymentSplitDialog(
+            navigator.context, response.paymentSplit!);
+      }
+      return true;
+    }
+
+    if (response.noAnswer) {
+      // The key stays saved: paying again the same purchase returns the order
+      // if it was created.
+      _showSnackBar(scaffoldMessenger, s.mCheckoutNoAnswer);
+    } else if (response.codeError == CodeError.storeClosed) {
+      _showSnackBar(scaffoldMessenger, s.mStoreClosedNoCharge);
+      navigator.pop();
+    } else if (response.codeError == CodeError.productsUnavailable) {
+      // The summary already shows the notice of the removed products.
+      iconCartController.count();
+    } else if (response.codeError == CodeError.cardRequired) {
+      // The credit was read again: the summary shows what is left to pay.
+      _showSnackBar(scaffoldMessenger, s.mCreditNotEnough);
+    } else {
+      _showSnackBar(scaffoldMessenger, s.errUnknown);
+    }
+    return false;
+  }
+
   // Shows the new total of the order; true when the customer accepts it.
   Future<bool> _confirmNewPrice(BuildContext context, double total) async {
     final s = S.of(context);
@@ -500,6 +616,26 @@ class BodyCart extends StatelessWidget {
       return false;
     }
     return true;
+  }
+}
+
+// "Pay" button fixed at the bottom of the summary, outside the part that
+// scrolls: notices in the summary do not push it out of sight, and the
+// Scaffold shows the messages (SnackBar) above it instead of over it. Hidden
+// when the cart has no products left (nothing to pay).
+class PayBar extends StatelessWidget {
+  const PayBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final paymentController = Provider.of<PaymentDropdownController>(context);
+    final cartSummaryController = Provider.of<CartSummaryController>(context);
+    if (cartSummaryController.products.isEmpty) return const SizedBox.shrink();
+    return SafeArea(
+      top: false,
+      child: const BodyCart()._paymentMethodButton(
+          context, paymentController, cartSummaryController),
+    );
   }
 }
 

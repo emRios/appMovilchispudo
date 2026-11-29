@@ -8,6 +8,7 @@ import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
 import 'package:planck/src/models/category_model.dart';
+import 'package:planck/src/models/checkout_model.dart';
 import 'package:planck/src/models/company_model.dart';
 import 'package:planck/src/models/delivery_cost_response.dart';
 import 'package:planck/src/models/fee_model.dart';
@@ -26,14 +27,24 @@ const _urlDeliveryCost = 'client/market/delivery-cost/companies';
 const _urlBuy = 'client/market/buy';
 const _urlQuote = 'client/market/quote';
 const _urlQualify = 'client/market/qualify';
+const _urlCheckout = 'client/market/checkout';
+
+// Time the new purchase waits for the answer of the server. Cash and credit
+// answer at once; the card (step 14 of the payment cycle) will need at least
+// 2 minutes, because a sale without answer takes 60 seconds plus the reversal.
+const Duration kCheckoutTimeout = Duration(seconds: 30);
 
 class MarketService {
   // newClient lets the tests answer the requests (quote, purchase and
   // delivery cost) without a server.
-  MarketService({http.Client Function()? newClient})
+  MarketService(
+      {http.Client Function()? newClient,
+      this.checkoutTimeout = kCheckoutTimeout})
       : _newClient = newClient ?? http.Client.new;
 
   final http.Client Function() _newClient;
+
+  final Duration checkoutTimeout;
 
   final prefs = PreferencesProvider();
 
@@ -235,6 +246,54 @@ class MarketService {
       client.close();
     }
     return buyResponse;
+  }
+
+  // New purchase in a single request: cash, or paid with the client credit
+  // when it covers the whole order. Without a readable answer, noAnswer is
+  // true: the order may have been created, and repeating the request with the
+  // same purchase key returns it without creating another one.
+  Future<CheckoutResponse> checkout(CartSummaryModel cartSummary,
+      AddressModel address, int payment, bool useCredit,
+      String purchaseKey) async {
+    var client = _newClient();
+    try {
+      final resp = await client
+          .post(Uri.parse('$kDomain$_urlCheckout'),
+              headers: {
+                'Authorization': 'Bearer ${prefs.token}',
+                'Content-Type': 'application/json; charset=UTF-8',
+              },
+              body: cartSummary.toHttpBodyCheckout(
+                  address, payment, useCredit, purchaseKey))
+          .timeout(checkoutTimeout);
+      dynamic decodedResp;
+      try {
+        decodedResp = json.decode(resp.body);
+      } catch (_) {
+        decodedResp = null;
+      }
+      if (resp.statusCode == 200 || resp.statusCode == 201) {
+        // Created, but the order cannot be read: repeating it with the same
+        // key returns the same order.
+        return CheckoutResponse.tryParseCreated(decodedResp) ??
+            CheckoutResponse(codeError: CodeError.unknown, noAnswer: true);
+      }
+      if (decodedResp is Map && decodedResp['codeError'] is int) {
+        return CheckoutResponse(
+            codeError: decodedResp['codeError'],
+            quote: QuoteModel.tryParse(decodedResp['quote']),
+            productIds: readProductIds(decodedResp['productIds']));
+      }
+      return CheckoutResponse(codeError: CodeError.unknown);
+    } catch (err) {
+      // Time out or no network: the order may have been created.
+      if (kDebugMode) {
+        print('MarketService checkout: $err');
+      }
+      return CheckoutResponse(codeError: CodeError.unknown, noAnswer: true);
+    } finally {
+      client.close();
+    }
   }
 
   // Asks the server for the price of the order. It neither writes nor

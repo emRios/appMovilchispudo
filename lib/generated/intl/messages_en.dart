@@ -170,6 +170,8 @@ class MessageLookup extends MessageLookupByLibrary {
             "🥳 Thank you for choosing us. Please rate your experience"),
         "lStatusOrderQualified":
             MessageLookupByLibrary.simpleMessage("Thank you for choosing us"),
+        "lStatusOrderReturned": MessageLookupByLibrary.simpleMessage(
+            "🔎 Looking for another delivery person"),
         "lStatusOrderStarted": MessageLookupByLibrary.simpleMessage(
             "👨🏼‍🍳 The restaurant is preparing your order"),
         "lStatusOrderTaken": MessageLookupByLibrary.simpleMessage(

@@ -101,13 +101,22 @@ class OrderController extends ChangeNotifier {
 
   onListenerPositions() async {
     _socketBloc.close();
-    if (order.status == StatusOrder.assigned ||
-        order.status == StatusOrder.taken) {
-      addMarkertDeliveryMan(0, 0);
-      _socketBloc.connect(order.deliveryman!.id);
+    final deliveryman = order.deliveryman;
+    if (deliveryman != null &&
+        (order.status == StatusOrder.assigned ||
+            order.status == StatusOrder.taken)) {
+      // The marker must exist before the first position arrives.
+      if (!_markers.containsKey(markerIdDeliveryMan)) {
+        await addMarkertDeliveryMan(0, 0);
+      }
+      _socketBloc.connect(deliveryman.id);
       _socketBloc.stream.listen((position) {
         updateLocationDeliveryMan(position);
       });
+    } else if (_markers.remove(markerIdDeliveryMan) != null) {
+      // No deliveryman any more (for example, the one who accepted the order
+      // cancelled it): their marker leaves the map.
+      notifyListeners();
     }
   }
 
@@ -137,7 +146,11 @@ class OrderController extends ChangeNotifier {
   }
 
   updateLocationDeliveryMan(LatLng position) async {
-    LatLng oldPosition = _markers[markerIdDeliveryMan]!.position;
+    // A position that arrives without a marker (the order has no deliveryman
+    // any more) is ignored.
+    final oldMarker = _markers[markerIdDeliveryMan];
+    if (oldMarker == null) return;
+    LatLng oldPosition = oldMarker.position;
 
     double rotation = Geolocator.bearingBetween(oldPosition.latitude,
         oldPosition.longitude, position.latitude, position.longitude);

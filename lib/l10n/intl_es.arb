@@ -128,7 +128,8 @@
     "errManagerCannotBeDeliveryman" : "El número de teléfono que proporciono está asignado a una tienda (rol manager) por lo que no puede ser repartidor (rol deliveryman)",
     "errdeliverymanCannotBeManager" : "El número de teléfono que proporciono está asignado a un repartidor (rol deliveryman) por lo que no puede ser tienda (rol manager)",
 
-    "lStatusOrderStarted" : "👨🏼‍🍳 El restaurante esta preparando tu pedido",
+    "lStatusOrderStarted" : "👨🏼‍🍳 El restaurante está preparando tu pedido",
+    "lStatusOrderReturned" : "🔎 Buscando otro repartidor",
     "lStatusOrderAssigned" : "🛵 El repartidor se dirige a recoger tu pedido",
     "lStatusOrderTaken" : "💚 El repartidor ya tiene tu pedido",
     "lStatusOrderDelivered" : "🥳 Gracias por preferirnos. Por favor, califiqua tu experiencia",

@@ -53,7 +53,7 @@ class _Order extends StatelessWidget {
                     // space, so a large system font cannot push the total out.
                     Expanded(
                       child: Text(
-                        statusOrderLabel(order.status),
+                        clientOrderStatusLabel(order),
                         overflow: TextOverflow.fade,
                       ),
                     ),

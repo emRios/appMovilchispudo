@@ -1,4 +1,4 @@
-import 'package:planck/constants/constants.dart';
+import 'package:planck/constants/status_constant.dart';
 
 class OrderModel {
   OrderModel({
@@ -15,6 +15,7 @@ class OrderModel {
     required this.notificationsClient,
     required this.payment,
     this.deliveryman,
+    this.availableAt,
     this.scoreClient = 5,
   });
 
@@ -30,8 +31,24 @@ class OrderModel {
   Store store;
   int notificationsClient;
   int payment;
+  // Null while no deliveryman has accepted the order, or after the one who
+  // accepted it cancelled.
   Deliveryman? deliveryman;
+  // Since when the deliverymen can take the order: the creation date, or the
+  // moment the deliveryman who took it cancelled. Null if the server does not
+  // send it.
+  DateTime? availableAt;
   double scoreClient;
+
+  bool get hasDeliveryman => deliveryman != null;
+
+  // The deliveryman who accepted the order cancelled it and it is waiting for
+  // another one (the server returns it to started with a later availableAt).
+  bool get isReturnedByDeliveryman =>
+      status == StatusOrder.started &&
+      !hasDeliveryman &&
+      availableAt != null &&
+      availableAt!.isAfter(createdAt);
 
   factory OrderModel.fromJson(Map<String, dynamic> json) => OrderModel(
         id: json["id"],
@@ -48,9 +65,11 @@ class OrderModel {
         notificationsClient: json["notificationsClient"],
         payment: json["payment"],
         deliveryman: json["deliveryman"] == null
-            ? Deliveryman(
-                id: 0, fullName: kNameApp, image: kImageDeliveryManDefault)
+            ? null
             : Deliveryman.fromJson(json["deliveryman"]),
+        availableAt: json["availableAt"] == null
+            ? null
+            : DateTime.parse(json["availableAt"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -67,6 +86,7 @@ class OrderModel {
         "store": store.toJson(),
         "payment": payment,
         "deliveryman": deliveryman == null ? null : deliveryman!.toJson(),
+        "availableAt": availableAt?.toIso8601String(),
         "scoreClient": scoreClient,
       };
 }

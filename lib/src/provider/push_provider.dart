@@ -98,7 +98,10 @@ class PushProvider {
       body = message.data['body'];
     } else if (message.data['type'] == TypesNotification.changeOrderStatust) {
       title = kNameApp;
-      body = statusOrderLabel(int.parse(message.data['status']));
+      // The server only notifies the started status to the client when the
+      // deliveryman who accepted the order cancelled it (WI-026).
+      body = statusOrderLabel(int.parse(message.data['status']),
+          returnedByDeliveryman: true);
     }
     if (title == null || body == null) return;
 

@@ -1181,6 +1181,16 @@ class S {
     );
   }
 
+  /// `🔎 Looking for another delivery person`
+  String get lStatusOrderReturned {
+    return Intl.message(
+      '🔎 Looking for another delivery person',
+      name: 'lStatusOrderReturned',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `🛵 The delivery man is on his way to pick up your order`
   String get lStatusOrderAssigned {
     return Intl.message(

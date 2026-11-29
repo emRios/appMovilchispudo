@@ -171,8 +171,10 @@ class MessageLookup extends MessageLookupByLibrary {
             "🥳 Gracias por preferirnos. Por favor, califiqua tu experiencia"),
         "lStatusOrderQualified":
             MessageLookupByLibrary.simpleMessage("Gracias por preferirnos"),
+        "lStatusOrderReturned":
+            MessageLookupByLibrary.simpleMessage("🔎 Buscando otro repartidor"),
         "lStatusOrderStarted": MessageLookupByLibrary.simpleMessage(
-            "👨🏼‍🍳 El restaurante esta preparando tu pedido"),
+            "👨🏼‍🍳 El restaurante está preparando tu pedido"),
         "lStatusOrderTaken": MessageLookupByLibrary.simpleMessage(
             "💚 El repartidor ya tiene tu pedido"),
         "lSunday": MessageLookupByLibrary.simpleMessage("Domingo"),

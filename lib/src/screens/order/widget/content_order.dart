@@ -75,7 +75,9 @@ class _ContentOrderState extends State<ContentOrder>
           initialCameraPosition: widget.orderController.initialCameraPosition,
           onMapCreated: widget.orderController.onMapCreated,
         ),
-        FloatingHead(orderController: widget.orderController),
+        FloatingHead(
+            order: widget.orderController.order,
+            onTap: widget.orderController.centerMap),
         FloatingSheetBottom(orderController: widget.orderController),
         widget.orderController.order.status == StatusOrder.delivered ||
                 widget.orderController.order.status == StatusOrder.cancelled

@@ -129,6 +129,7 @@
     "errdeliverymanCannotBeManager" : "The phone number I provide is assigned to a deliveryman (deliveryman role) so it cannot manager (manager role)",
 
     "lStatusOrderStarted" : "👨🏼‍🍳 The restaurant is preparing your order",
+    "lStatusOrderReturned" : "🔎 Looking for another delivery person",
     "lStatusOrderAssigned" : "🛵 The delivery man is on his way to pick up your order",
     "lStatusOrderTaken" : "💚 The delivery man already has your order",
     "lStatusOrderDelivered" : "🥳 Thank you for choosing us. Please rate your experience",

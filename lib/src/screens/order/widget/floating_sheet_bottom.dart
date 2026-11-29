@@ -43,7 +43,9 @@ class FloatingSheetBottom extends StatelessWidget {
                 children: <Widget>[
                   SizedBox(
                     width: 80,
-                    child: orderController.order.status >=
+                    // The chat is with the deliveryman: only while there is one.
+                    child: orderController.order.hasDeliveryman &&
+                            orderController.order.status >=
                                 StatusOrder.assigned &&
                             orderController.order.status <= StatusOrder.taken
                         ? IconChat(orderController)

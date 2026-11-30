@@ -42,3 +42,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Kaddo knowledge, generated context and working documents: local only (public repository)
+/knowledge/
+/.kaddo/
+/docs/

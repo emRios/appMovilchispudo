@@ -1451,36 +1451,6 @@ class S {
     );
   }
 
-  /// `The store closed and your order could not be placed. Your cart is still saved.`
-  String get errStoreClosedOrder {
-    return Intl.message(
-      'The store closed and your order could not be placed. Your cart is still saved.',
-      name: 'errStoreClosedOrder',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The charge to your card was voided.`
-  String get mChargeVoided {
-    return Intl.message(
-      'The charge to your card was voided.',
-      name: 'mChargeVoided',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The charge could not be voided; the amount was added to your balance.`
-  String get mChargeNotVoided {
-    return Intl.message(
-      'The charge could not be voided; the amount was added to your balance.',
-      name: 'mChargeNotVoided',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `The store is closed; you were not charged.`
   String get mStoreClosedNoCharge {
     return Intl.message(
@@ -1491,31 +1461,11 @@ class S {
     );
   }
 
-  /// `The amount of the order that was not placed was added to your balance.`
-  String get mPartialAmountInBalance {
-    return Intl.message(
-      'The amount of the order that was not placed was added to your balance.',
-      name: 'mPartialAmountInBalance',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `The store for your order is closed right now; you can pay once it opens.`
   String get errNoStoresAvailable {
     return Intl.message(
       'The store for your order is closed right now; you can pay once it opens.',
       name: 'errNoStoresAvailable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Some stores in your cart are closed; their products are not included in this payment.`
-  String get mSomeStoresClosed {
-    return Intl.message(
-      'Some stores in your cart are closed; their products are not included in this payment.',
-      name: 'mSomeStoresClosed',
       desc: '',
       args: [],
     );
@@ -1556,16 +1506,6 @@ class S {
     return Intl.message(
       'Some products are no longer available and were removed from your cart.',
       name: 'mProductsUnavailable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The charge to your card was added to your balance.`
-  String get mChargeInBalance {
-    return Intl.message(
-      'The charge to your card was added to your balance.',
-      name: 'mChargeInBalance',
       desc: '',
       args: [],
     );

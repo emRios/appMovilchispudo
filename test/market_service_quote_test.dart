@@ -8,7 +8,6 @@ import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
-import 'package:planck/src/models/quote_model.dart';
 import 'package:planck/src/services/market_service.dart';
 
 // Answers of the server from the contract of step 7
@@ -130,52 +129,6 @@ void main() {
 
       expect(response.isOk, isFalse);
       expect(response.codeError, CodeError.unknown);
-    });
-  });
-
-  group('buy', () {
-    test('6003: reads the new breakdown', () async {
-      final response = await _service(400, {
-        "codeError": 6003,
-        "message": "The price of the order changed",
-        "quote": _quoteJson
-      }).buy(_summary(), _address, 6002, 1);
-
-      expect(response.isCreated, isFalse);
-      expect(response.codeError, CodeError.priceChanged);
-      expect(response.quote!.total, 279.95);
-    });
-
-    test('6004: reads the products that cannot be sold', () async {
-      final response = await _service(400, {
-        "codeError": 6004,
-        "message": "Some products are not available",
-        "productIds": [5, 8]
-      }).buy(_summary(), _address, 6002, 1);
-
-      expect(response.isCreated, isFalse);
-      expect(response.codeError, CodeError.productsUnavailable);
-      expect(response.productIds, [5, 8]);
-    });
-
-    test('201: order created', () async {
-      final response = await _service(201, {"order": {}})
-          .buy(_summary(), _address, 6002, 1);
-
-      expect(response.isCreated, isTrue);
-    });
-
-    test('sends the total and the delivery fee of the quote', () async {
-      final List<http.Request> sent = [];
-      final summary = _summary()..quote = QuoteModel.fromJson(_quoteJson);
-      await _service(201, {"order": {}}, sent: sent)
-          .buy(summary, _address, 5001, 3);
-
-      final body = jsonDecode(sent.single.body);
-      expect(body["total"], 279.95);
-      expect(body["deliveryFee"], 12.35);
-      expect(body["store"], {"id": 19});
-      expect(body["traceId"], 3);
     });
   });
 

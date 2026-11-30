@@ -197,8 +197,6 @@ class MessageLookup extends MessageLookupByLibrary {
         "errPleaseUploadImage":
             MessageLookupByLibrary.simpleMessage("Please upload an image"),
         "errRecoverAccount": m5,
-        "errStoreClosedOrder": MessageLookupByLibrary.simpleMessage(
-            "The store closed and your order could not be placed. Your cart is still saved."),
         "errUnknown": MessageLookupByLibrary.simpleMessage(
             "Oops, something seems to have gone wrong, please try again later"),
         "errdeliverymanCannotBeManager": MessageLookupByLibrary.simpleMessage(
@@ -269,10 +267,6 @@ class MessageLookup extends MessageLookupByLibrary {
             MessageLookupByLibrary.simpleMessage("Select a category"),
         "lselectPayment":
             MessageLookupByLibrary.simpleMessage("Select a payment method"),
-        "mChargeNotVoided": MessageLookupByLibrary.simpleMessage(
-            "The charge could not be voided; the amount was added to your balance."),
-        "mChargeVoided": MessageLookupByLibrary.simpleMessage(
-            "The charge to your card was voided."),
         "mDCancelOrder": m7,
         "mDConfirmOrder": MessageLookupByLibrary.simpleMessage(
             "Confirm that you have picked up the order"),
@@ -291,14 +285,10 @@ class MessageLookup extends MessageLookupByLibrary {
         "mPriceChanged": m11,
         "mProductsUnavailable": MessageLookupByLibrary.simpleMessage(
             "Some products are no longer available and were removed from your cart."),
-        "mChargeInBalance": MessageLookupByLibrary.simpleMessage(
-            "The charge to your card was added to your balance."),
         "mOtherCompanyInCart": m12,
         "bEmptyAndAdd": MessageLookupByLibrary.simpleMessage("Empty and add"),
         "mSeveralCompanies": MessageLookupByLibrary.simpleMessage(
             "Your cart has products from several companies. Keep only one company\'s products to pay."),
-        "mPartialAmountInBalance": MessageLookupByLibrary.simpleMessage(
-            "The amount of the order that was not placed was added to your balance."),
         "mRAddressRemoved":
             MessageLookupByLibrary.simpleMessage("Address removed"),
         "mRChangesMadeCorrectly":
@@ -313,8 +303,6 @@ class MessageLookup extends MessageLookupByLibrary {
             "Insufficient funds. Please top up your balance"),
         "mRorderFulfilled": MessageLookupByLibrary.simpleMessage(
             "Oops, the request has already been fulfilled"),
-        "mSomeStoresClosed": MessageLookupByLibrary.simpleMessage(
-            "Some stores in your cart are closed; their products are not included in this payment."),
         "mStoreClosedNoCharge": MessageLookupByLibrary.simpleMessage(
             "The store is closed; you were not charged."),
         "sFeatured": MessageLookupByLibrary.simpleMessage("People love them"),

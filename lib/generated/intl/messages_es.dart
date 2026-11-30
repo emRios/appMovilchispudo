@@ -196,8 +196,6 @@ class MessageLookup extends MessageLookupByLibrary {
         "errPleaseUploadImage":
             MessageLookupByLibrary.simpleMessage("Por favor, sube una imagen"),
         "errRecoverAccount": m5,
-        "errStoreClosedOrder": MessageLookupByLibrary.simpleMessage(
-            "La tienda cerró y no se pudo crear tu pedido. Tu carrito sigue guardado."),
         "errUnknown": MessageLookupByLibrary.simpleMessage(
             "Oops, algo parece haber ido mal, por favor, inténtelo de nuevo más tarde"),
         "errdeliverymanCannotBeManager": MessageLookupByLibrary.simpleMessage(
@@ -270,10 +268,6 @@ class MessageLookup extends MessageLookupByLibrary {
             MessageLookupByLibrary.simpleMessage("Selecciona una categoría"),
         "lselectPayment": MessageLookupByLibrary.simpleMessage(
             "Selecciona un método de pago"),
-        "mChargeNotVoided": MessageLookupByLibrary.simpleMessage(
-            "No se pudo anular el cobro; el importe quedó en tu saldo."),
-        "mChargeVoided": MessageLookupByLibrary.simpleMessage(
-            "Se anuló el cobro de tu tarjeta."),
         "mDCancelOrder": m7,
         "mDConfirmOrder": MessageLookupByLibrary.simpleMessage(
             "Confirma que has recogido el pedido"),
@@ -292,14 +286,10 @@ class MessageLookup extends MessageLookupByLibrary {
         "mPriceChanged": m11,
         "mProductsUnavailable": MessageLookupByLibrary.simpleMessage(
             "Algunos productos ya no están disponibles y se quitaron de tu carrito."),
-        "mChargeInBalance": MessageLookupByLibrary.simpleMessage(
-            "El cobro de tu tarjeta quedó en tu saldo."),
         "mOtherCompanyInCart": m12,
         "bEmptyAndAdd": MessageLookupByLibrary.simpleMessage("Vaciar y añadir"),
         "mSeveralCompanies": MessageLookupByLibrary.simpleMessage(
             "Tu carrito tiene productos de varias empresas. Deja solo los de una para pagar."),
-        "mPartialAmountInBalance": MessageLookupByLibrary.simpleMessage(
-            "El importe del pedido no creado quedó en tu saldo."),
         "mRAddressRemoved":
             MessageLookupByLibrary.simpleMessage("Dirección eliminada"),
         "mRChangesMadeCorrectly": MessageLookupByLibrary.simpleMessage(
@@ -314,8 +304,6 @@ class MessageLookup extends MessageLookupByLibrary {
             "Fondos insuficientes. Por favor, recarga tu saldo"),
         "mRorderFulfilled": MessageLookupByLibrary.simpleMessage(
             "Oops, la solicitud ya se ha atendido"),
-        "mSomeStoresClosed": MessageLookupByLibrary.simpleMessage(
-            "Algunas tiendas de tu carrito están cerradas; sus productos no se incluyen en este pago."),
         "mStoreClosedNoCharge": MessageLookupByLibrary.simpleMessage(
             "La tienda está cerrada; no se hizo ningún cobro."),
         "sFeatured":

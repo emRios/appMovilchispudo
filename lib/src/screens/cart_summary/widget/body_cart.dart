@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_credit_card/credit_card_model.dart';
 import 'package:planck/constants/code_error_constant.dart';
@@ -8,7 +7,6 @@ import 'package:planck/constants/constants.dart';
 import 'package:planck/constants/types_constant.dart';
 import 'package:planck/generated/l10n.dart';
 import 'package:planck/src/models/address_model.dart';
-import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/checkout_model.dart';
 import 'package:planck/src/provider/db_provider.dart';
 import 'package:planck/src/screens/cart_summary/cart_summary_controller.dart';
@@ -29,10 +27,6 @@ import 'package:planck/src/widgets/payment_dropdown/payment_dropdown.dart';
 import 'package:planck/src/widgets/payment_dropdown/payment_dropdown_controller.dart';
 import 'package:planck/src/widgets/primary_button.dart';
 import 'package:provider/provider.dart';
-import 'package:planck/src/services/pdfGenerator.dart';
-//'.. ../../services/pdfGenerator.dart';
-
-import '../../../models/confirmPayment_model.dart';
 
 class BodyCart extends StatelessWidget {
   const BodyCart({
@@ -162,115 +156,6 @@ class BodyCart extends StatelessWidget {
     }
   }
 
-// void _onPressedBuy(
-// 		BuildContext context,
-// 		PaymentDropdownController paymentController,
-// 		CartSummaryController cartSummaryController,
-// 		double total) async {
-
-// 	  // Validación inicial de productos
-// 	  if (!_validateProducts(cartSummaryController) ||
-// 		    !_validatePayment(paymentController, cartSummaryController, total)) {
-// 		return;
-// 	  }
-
-// 	  // Cargar controladores necesarios
-// 	  final controllers = _loadControllers(context);
-
-// 	  // Validación de dirección
-// 	  AddressModel? address = await DBProvider.db.loadAddress();
-
-//     if (!context.mounted) return; // Verificación de montaje antes de usar el contexto
-
-//     if (!_validateAddress(address, controllers['addressDropdownController'], context)) {
-//         return;
-//     }
-
-// 	  ConfirmPaymentResponse confirmPaymentResponse;
-// 	  // Procesar el pago si corresponde
-// 	  if (paymentController.payment.type == TypesPayment.money && total >= kMinPurchaseAmountCard) {
-// 		confirmPaymentResponse = await _processPayment(context, cartSummaryController, total);
-// 		if (!confirmPaymentResponse.isPaymentSuccessful()) {
-// 		  _showSnackbar(context, S.of(context).errUnknown);
-// 		  return;
-// 		}
-// 	  }
-
-// 	  // Confirmar compra
-// 	  bool response = await cartSummaryController.buy(paymentController.payment.type, confirmPaymentResponse.traceId);
-// 	  if (!response) {
-// 		_showSnackbar(context, S.of(context).errUnknown);
-// 		return;
-// 	  }
-
-// 	  // Actualizar estado y navegación
-// 	  _finalizePurchase(context, controllers);
-// 	}
-
-//   bool _validateProducts(CartSummaryController cartSummaryController) {
-// 	  return cartSummaryController.products.isNotEmpty;
-// 	}
-
-//   // Función para validar el tipo de pago y las condiciones
-// 	bool _validatePayment(PaymentDropdownController paymentController, CartSummaryController cartSummaryController, double total) {
-// 	  if (paymentController.payment.type == TypesPayment.cash && total <= 0) return false;
-// 	  if (paymentController.payment.type == TypesPayment.money && (cartSummaryController.money <= 0 || total < kMinPurchaseAmountCard)) {
-// 		return false;
-// 	  }
-// 	  return true;
-// 	}
-
-//   // Función para cargar controladores necesarios desde el contexto
-// 	Map<String, dynamic> _loadControllers(BuildContext context) {
-// 	  return {
-// 		'iconCartController': Provider.of<IconCartController>(context, listen: false),
-// 		'tabManController': Provider.of<TabManController>(context, listen: false),
-// 		'tab1Controller': Provider.of<Tab1Controller>(context, listen: false),
-// 		'tab2Controller': Provider.of<Tab2Controller>(context, listen: false),
-// 		'addressDropdownController': Provider.of<AddressDropdownController>(context, listen: false)
-// 	  };
-// 	}
-
-//   // Función para validar la dirección
-// 	bool _validateAddress(AddressModel? address, AddressDropdownController addressDropdownController, BuildContext context) {
-// 	  final scaffoldMessenger = ScaffoldMessenger.of(context);
-// 	  final s = S.of(context);
-
-// 	  if (address == null || address.id <= 0 || address.id != int.parse(addressDropdownController.dropdown.value.toString())) {
-// 		_showSnackbar(context, s.bSelectAddress);
-// 		return false;
-// 	  }
-// 	  return true;
-// 	}
-
-//   // Función para procesar el pago
-// 	Future<ConfirmPaymentResponse> _processPayment(
-// 		BuildContext context,
-// 		CartSummaryController cartSummaryController,
-// 		double total) async {
-
-// 	  ConfirmPaymentResponse paymentResponse = await cartSummaryController.makePayment(context: context, money: total, currency: kCoin);
-// 	  return paymentResponse;
-// 	}
-
-//   // Función para mostrar un mensaje en SnackBar
-// 	void _showSnackbar(BuildContext context, String message) {
-// 	  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-// 		backgroundColor: kErrorColor,
-// 		content: Text(message),
-// 	  ));
-// 	}
-
-// // Función para finalizar la compra, actualizar estado y navegación
-// 	void _finalizePurchase(BuildContext context, Map<String, dynamic> controllers) {
-// 	  final navigator = Navigator.of(context);
-// 	  controllers['tabManController'].currentScreen = 1;
-// 	  controllers['tab1Controller'].load();
-// 	  controllers['tab2Controller'].loadOrders();
-// 	  controllers['iconCartController'].count();
-// 	  navigator.popUntil((route) => route.isFirst);
-// 	}
-
   // Times the customer is asked to accept a new price returned by the
   // purchase (6003) before giving up.
   static const int _maxPriceChanges = 3;
@@ -306,7 +191,6 @@ class BodyCart extends StatelessWidget {
       BuildContext context,
       PaymentDropdownController paymentController,
       CartSummaryController cartSummaryController) async {
-    ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
     final int typePayment = paymentController.payment.type;
 
     final String? purchaseError =
@@ -410,8 +294,7 @@ class BodyCart extends StatelessWidget {
     }
 
     // The new purchase in a single request: cash; "pay by card" with the
-    // credit covering the order; or with a card for the rest (step 14). The
-    // old card flow below is no longer reached (removed in step 20).
+    // credit covering the order; or with a card for the rest (step 14).
     if (cartSummaryController.usesCheckout(typePayment)) {
       // The quote may have changed what goes to the card.
       if (cartSummaryController.cardBelowMinimum(typePayment)) {
@@ -433,126 +316,7 @@ class BodyCart extends StatelessWidget {
       if (created) goToOrders();
       return;
     }
-
-    // The quote may have changed the amount.
-    final double amount = cartSummaryController.amountToCharge(typePayment);
-    final String? amountError =
-        _purchaseError(s, cartSummaryController, typePayment);
-    if (amountError != null) {
-      _showSnackBar(scaffoldMessenger, amountError);
-      return;
-    }
-
-    // if (paymentController.payment.type == TypesPayment.money && total >= kMinPurchaseAmountCard)
-    // {
-    if (context.mounted) {
-      confirmPaymentResponse = await cartSummaryController.makePayment(
-          context: context, money: amount, currency: kCoin);
-    }
-
-    if (!confirmPaymentResponse.success! ||
-        !confirmPaymentResponse.isPaymentSuccessful()!) {
-      scaffoldMessenger.showSnackBar(
-          SnackBar(backgroundColor: kErrorColor, content: Text(s.errUnknown)));
-      return;
-    }
-    // }
-
-    int traceId = confirmPaymentResponse.traceId!;
-    // Whether the card was charged: then a failed purchase leaves the amount
-    // in the balance (it is not voided until step 12 of the payment cycle).
-    bool charged = amount > 0;
-
-    BuyMarketResponse response =
-        await cartSummaryController.buy(typePayment, traceId);
-
-    // 6003: the price changed between the quote and the purchase. The summary
-    // shows the new one and nothing is bought until the customer accepts it.
-    for (int attempt = 0;
-        attempt < _maxPriceChanges &&
-            response.codeError == CodeError.priceChanged &&
-            response.quote != null;
-        attempt++) {
-      // The charge is now in the balance.
-      await cartSummaryController.loadBalance();
-      bool accepted = false;
-      if (context.mounted) {
-        accepted = await _confirmNewPrice(context, response.quote!.total);
-      }
-      cartSummaryController.markPriceSeen();
-      if (!accepted) {
-        if (charged) _showSnackBar(scaffoldMessenger, s.mChargeInBalance);
-        return;
-      }
-
-      // "Pay by card": the balance, which already has the charge, may cover
-      // the new total; otherwise the card is charged only the difference.
-      if (typePayment == TypesPayment.money) {
-        final double due = cartSummaryController.amountToCharge(typePayment);
-        if (due > 0) {
-          if (due < kMinPurchaseAmountCard) {
-            _showSnackBar(
-                scaffoldMessenger,
-                _withChargeInBalance(
-                    s,
-                    s.errMinPurchaseAmountCard(kMinPurchaseAmountCard, kCoin),
-                    charged));
-            return;
-          }
-          ConfirmPaymentResponse difference = ConfirmPaymentResponse();
-          if (context.mounted) {
-            difference = await cartSummaryController.makePayment(
-                context: context, money: due, currency: kCoin);
-          }
-          if (difference.success != true ||
-              difference.isPaymentSuccessful() != true) {
-            _showSnackBar(scaffoldMessenger,
-                _withChargeInBalance(s, s.errUnknown, charged));
-            return;
-          }
-          traceId = difference.traceId!;
-          charged = true;
-        }
-      }
-
-      response = await cartSummaryController.buy(typePayment, traceId);
-    }
-
-    if (!response.isCreated) {
-      // The cart is kept (6004 already removed the unavailable products).
-      if (response.codeError == CodeError.storeClosed) {
-        // With 6002 the server did not touch the balance: the charge is voided
-        // as decided for the rejected purchase.
-        bool voided = await cartSummaryController.cancelPayment();
-        _showSnackBar(scaffoldMessenger,
-            '${s.errStoreClosedOrder} ${voided ? s.mChargeVoided : s.mChargeNotVoided}');
-      } else if (response.codeError == CodeError.productsUnavailable) {
-        iconCartController.count();
-        _showSnackBar(scaffoldMessenger,
-            _withChargeInBalance(s, s.mProductsUnavailable, charged));
-      } else if (response.codeError == CodeError.priceChanged) {
-        _showSnackBar(
-            scaffoldMessenger, _withChargeInBalance(s, s.errUnknown, charged));
-      } else {
-        _showSnackBar(scaffoldMessenger, s.errUnknown);
-      }
-      await cartSummaryController.loadBalance();
-      return;
-    }
-
-    navigator.popUntil((route) => route.isFirst);
-
-    tabManController.currentScreen = 1;
-
-    tab1Controller.load();
-    tab2Controller.loadOrders();
-    iconCartController.count();
-
-    paymentController.isPaymentSelected = false;
   }
-
-  String _withChargeInBalance(S s, String message, bool charged) =>
-      charged ? '$message ${s.mChargeInBalance}' : message;
 
   // New purchase (cash; the credit covering the order; or a card for the
   // rest), with the codes of the contracts of steps 11 and 12 of the server.
@@ -719,10 +483,6 @@ class BodyCart extends StatelessWidget {
     return null;
   }
 
-  // Future<AddressModel?> _getAddress() async {
-  //   return await DBProvider.db.loadAddress();
-  // }
-
   void _showSnackBar(ScaffoldMessengerState scaffoldMessenger, String message) {
     scaffoldMessenger.showSnackBar(SnackBar(
       backgroundColor: kErrorColor,
@@ -764,99 +524,3 @@ class PayBar extends StatelessWidget {
     );
   }
 }
-
-// _onPressedBuy(
-//       BuildContext context,
-//       PaymentDropdownController paymentController,
-//       CartSummaryController cartSummaryController,
-//       double total) async
-//   {
-//     ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
-
-//     if (cartSummaryController.products.isEmpty) {
-//       return;
-//     }
-
-//     if (paymentController.payment.type == TypesPayment.cash && total <= 0) {
-//       return;
-//     }
-
-//     if (paymentController.payment.type == TypesPayment.money) {
-//       if (cartSummaryController.money <= 0 && total <= 0) {
-//         return;
-//       }
-
-//       if (total > 0 && total < kMinPurchaseAmountCard) {
-//         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-//           backgroundColor: kErrorColor,
-//           duration: const Duration(seconds: 12),
-//           content: Text(S
-//               .of(context)
-//               .errMinPurchaseAmountCard(kMinPurchaseAmountCard, kCoin)),
-//         ));
-//         return;
-//       }
-//     }
-
-//     paymentController.isPaymentSelected = false;
-
-//     final iconCartController = Provider.of<IconCartController>(context, listen: false);
-//     final tabManController = Provider.of<TabManController>(context, listen: false);
-//     final tab1Controller = Provider.of<Tab1Controller>(context, listen: false);
-//     final tab2Controller = Provider.of<Tab2Controller>(context, listen: false);
-//     final addressDropdownController = Provider.of<AddressDropdownController>(context, listen: false);
-//     final navigator = Navigator.of(context);
-//     final scaffoldMessenger = ScaffoldMessenger.of(context);
-//     final s = S.of(context);
-
-//     AddressModel? address = await DBProvider.db.loadAddress();
-
-//     if (address == null || address.id <= 0) {
-//       scaffoldMessenger.showSnackBar(SnackBar(
-//           backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
-//       return;
-//     }
-
-//     if (address.id !=
-//         int.parse(addressDropdownController.dropdown.value.toString())) {
-//       scaffoldMessenger.showSnackBar(SnackBar(backgroundColor: kErrorColor, content: Text(s.bSelectAddress)));
-//       if (kDebugMode) {
-//         print('Serious error. Address does not correspond');
-//       }
-//       return;
-//     }
-
-//     if (paymentController.payment.type == TypesPayment.money &&
-//         total >= kMinPurchaseAmountCard) {
-//       if (context.mounted) {
-//         confirmPaymentResponse = await cartSummaryController.makePayment(
-//             context: context, money: total, currency: kCoin);
-//       }
-
-//       if (!confirmPaymentResponse.success! ||
-//           !confirmPaymentResponse.isPaymentSuccessful()!) {
-//         scaffoldMessenger.showSnackBar(SnackBar(
-//             backgroundColor: kErrorColor, content: Text(s.errUnknown)));
-//         return;
-//       }
-//     }
-
-//     bool response = await cartSummaryController.buy(
-//         paymentController.payment.type, confirmPaymentResponse.traceId);
-
-//     if (!response) {
-//       scaffoldMessenger.showSnackBar(
-//           SnackBar(backgroundColor: kErrorColor, content: Text(s.errUnknown)));
-//       return;
-//     }
-
-//     navigator.popUntil((route) => route.isFirst);
-
-//     tabManController.currentScreen = 1;
-
-//     tab1Controller.load();
-//     tab2Controller.loadOrders();
-//     iconCartController.count();
-
-//     paymentController.isPaymentSelected = false;
-//   }

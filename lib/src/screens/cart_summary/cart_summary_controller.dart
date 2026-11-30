@@ -1,15 +1,8 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_credit_card/credit_card_model.dart';
-//import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:planck/constants/code_error_constant.dart';
-import 'package:planck/constants/constants.dart';
 import 'package:planck/constants/types_constant.dart';
 import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/balance_model.dart';
-import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
 import 'package:planck/src/models/checkout_model.dart';
 import 'package:planck/src/models/delivery_cost_response.dart';
@@ -23,12 +16,6 @@ import 'package:planck/src/provider/purchase_key_store.dart';
 import 'package:planck/src/screens/cart_summary/checkout_attempt.dart';
 import 'package:planck/src/services/balance_service.dart';
 import 'package:planck/src/services/market_service.dart';
-import 'package:planck/src/services/payment_service.dart';
-import 'package:planck/src/widgets/credit_card/CreditCardWidget.dart';
-
-import '../../models/confirmPayment_model.dart';
-import '../../services/pdfGenerator.dart';
-//import 'package:planck/src/widgets/credit_card/credit_card_model.dart';
 
 // Result of quoting again right before charging.
 enum QuoteCheck { samePrice, priceChanged, productsRemoved, storeClosed, failed }
@@ -221,37 +208,12 @@ class CartSummaryController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Only the products of an order that was created leave the cart. With 6003
-  // the summary takes the new quote (it is bought again only after the
-  // customer accepts it); with 6004 the products leave the cart.
-  Future<BuyMarketResponse> buy(int typePayment, int traceId) async {
-    final CartSummaryModel? current = summary;
-    if (_address == null || current == null || current.quote == null) {
-      return BuyMarketResponse(codeError: CodeError.unknown);
-    }
-    inAsyncCall = true;
-    BuyMarketResponse response =
-        await marketService.buy(current, _address!, typePayment, traceId);
-    if (response.isCreated) {
-      await DBProvider.db.deleteProductByCompany(current.fee.companyId);
-    } else if (response.codeError == CodeError.priceChanged &&
-        response.quote != null) {
-      current.quote = response.quote;
-    } else if (response.codeError == CodeError.productsUnavailable &&
-        await _removeProducts(response.productIds)) {
-      await _loadSummary();
-      _productsRemoved = true;
-    }
-    inAsyncCall = false;
-    return response;
-  }
-
   final PurchaseKeyStore _purchaseKeys = PurchaseKeyStore();
   final CardAttemptStore _cardAttempts = CardAttemptStore();
 
   // New purchase in a single request (POST client/market/checkout): cash,
   // "pay by card" with the credit covering the whole order, or with a card
-  // for what the credit does not cover (step 14). Like buy(): only an order
+  // for what the credit does not cover (step 14). Only an order
   // that was created empties the cart; with 6003 the summary takes the new
   // quote, with 6004 the products leave the cart, and with 6005, 6007, 6008
   // and 6009 the credit is read again (it may have changed, or the server
@@ -417,18 +379,6 @@ class CartSummaryController extends ChangeNotifier {
   // Total of the server quote.
   double get total => summary?.total ?? 0;
 
-  // What the card is charged: with "pay by card", the part of the total that
-  // the balance does not cover; otherwise the whole total.
-  double amountToCharge(int typePayment) {
-    double amount = double.parse(total.toStringAsFixed(kCoinDecimals));
-    if (typePayment == TypesPayment.money) {
-      amount = amount - money;
-      if (amount < 0) amount = 0;
-      amount = double.parse(amount.toStringAsFixed(kCoinDecimals));
-    }
-    return amount;
-  }
-
   final BalanceService balanceService = BalanceService();
 
   loadBalance() async {
@@ -437,139 +387,5 @@ class CartSummaryController extends ChangeNotifier {
     // Without credit the switch is not shown: it goes back to on.
     if (balance.money <= 0) _useCredit = true;
     money = balance.money;
-  }
-
-  final PaymentService paymentService = PaymentService();
-
-  int? _paymentId;
-
-  Future<bool> cancelPayment() async {
-    if (_paymentId == null) return false;
-    return await paymentService.cancel(_paymentId!);
-  }
-
-  Future<ConfirmPaymentResponse> makePayment(
-      {required BuildContext context,
-      required double money,
-      required String currency}) async {
-    ConfirmPaymentResponse paymentResponse = ConfirmPaymentResponse();
-    _paymentId = null;
-    try {
-      inAsyncCall = true;
-      // final navigator = Navigator.of(context);
-
-      Map<String, dynamic>? paymentIntentData =
-          await paymentService.payment(products, money, currency);
-
-      if (paymentIntentData != null &&
-          paymentIntentData.containsKey('response') &&
-          context.mounted &&
-          paymentIntentData.containsKey('id')) {
-        _paymentId = paymentIntentData['id'];
-        paymentResponse =
-            await displayPaymentSheet(context, paymentIntentData['id'], money);
-
-        if (!paymentResponse.isPaymentSuccessful()!) {
-          paymentResponse.success = false;
-          paymentResponse.traceId = null;
-        }
-
-        return paymentResponse;
-      } else {
-        inAsyncCall = false;
-      }
-    } catch (error) {
-      inAsyncCall = false;
-      if (kDebugMode) {
-        print("CartSummaryController makePayment :$error");
-      }
-    }
-
-    paymentResponse.success = false;
-    paymentResponse.traceId = null;
-    return paymentResponse;
-  }
-
-  Future<ConfirmPaymentResponse> displayPaymentSheet(
-      BuildContext context, int paymentId, double money) async {
-    Completer<CreditCardModel?> completer = Completer<CreditCardModel?>();
-    ConfirmPaymentResponse confirmPaymentResponse = ConfirmPaymentResponse();
-
-    try {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              CreditCard(completer: completer), // Llamada al widget CreditCard
-        ),
-      );
-
-      final creditCardModel = await completer.future;
-
-      if (creditCardModel != null) {
-        confirmPaymentResponse =
-            await paymentService.confirm(paymentId, creditCardModel, money);
-
-        if (!confirmPaymentResponse.isPaymentSuccessful()!) {
-          confirmPaymentResponse.success = false;
-          confirmPaymentResponse.traceId = null;
-        } else {
-          if (context.mounted) {
-            generateReceiptInBackground(
-                money,
-                creditCardModel.cardHolderName,
-                creditCardModel.cardNumber,
-                confirmPaymentResponse.retrievalRefNo!,
-                confirmPaymentResponse.authIdResponse!,
-                confirmPaymentResponse.traceId!,
-                context);
-          }
-        }
-
-        return confirmPaymentResponse;
-      }
-    } on Exception catch (error) {
-      if (kDebugMode) {
-        print(
-            "CartSummaryController displayPaymentSheet error Unforeseen :$error");
-      }
-    } catch (error) {
-      if (kDebugMode) {
-        print("CartSummaryController displayPaymentSheet error :$error");
-      }
-    } finally {
-      inAsyncCall = false;
-    }
-
-    paymentService.cancel(paymentId);
-
-    confirmPaymentResponse.success = false;
-    confirmPaymentResponse.traceId = null;
-    return confirmPaymentResponse;
-  }
-
-  void generateReceiptInBackground(
-      double amount, // Monto de
-      String cardHolderName, // N
-      String cardNumber, //enmasc
-      String retrievalRefNo, // N
-      String authIdResponse, // N
-      int systemsTraceNo, // N
-      BuildContext context) async {
-    final pdfGenerator = PdfGenerator();
-
-    // Lanza el proceso asíncrono sin bloquear el flujo
-    await Future.microtask(() async {
-      await pdfGenerator.askToDownloadPdf(
-          'NeoNet',
-          amount,
-          cardHolderName, // Pasa el nombre real del cliente
-          cardNumber,
-          retrievalRefNo,
-          authIdResponse,
-          '20240528',
-          systemsTraceNo,
-          context);
-    });
   }
 }

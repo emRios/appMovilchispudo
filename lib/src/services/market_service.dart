@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:planck/constants/code_error_constant.dart';
 import 'package:planck/constants/constants.dart';
 import 'package:planck/src/models/address_model.dart';
-import 'package:planck/src/models/buy_market_response.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
 import 'package:planck/src/models/category_model.dart';
 import 'package:planck/src/models/checkout_model.dart';
@@ -24,7 +23,6 @@ const _urlProducts = 'client/market/products/company';
 const _urlOrders = 'client/market/orders';
 const _urlOrder = 'client/market/order/';
 const _urlDeliveryCost = 'client/market/delivery-cost/companies';
-const _urlBuy = 'client/market/buy';
 const _urlQuote = 'client/market/quote';
 const _urlQualify = 'client/market/qualify';
 const _urlCheckout = 'client/market/checkout';
@@ -222,38 +220,6 @@ class MarketService {
       client.close();
     }
     return products;
-  }
-
-  Future<BuyMarketResponse> buy(CartSummaryModel cartSummary,
-      AddressModel address, int payment, int traceId) async {
-    BuyMarketResponse buyResponse =
-        BuyMarketResponse(codeError: CodeError.unknown);
-    var client = _newClient();
-    try {
-      final resp = await client.post(Uri.parse('$kDomain$_urlBuy'),
-          headers: {
-            'Authorization': 'Bearer ${prefs.token}',
-            'Content-Type': 'application/json; charset=UTF-8',
-          },
-          body: cartSummary.toHttpBodyPaymentBuy(address, payment, traceId));
-      if (resp.statusCode == 200 || resp.statusCode == 201) {
-        return BuyMarketResponse(isCreated: true);
-      }
-      final decodedResp = json.decode(resp.body);
-      if (decodedResp is Map && decodedResp['codeError'] is int) {
-        buyResponse = BuyMarketResponse(
-            codeError: decodedResp['codeError'],
-            quote: QuoteModel.tryParse(decodedResp['quote']),
-            productIds: readProductIds(decodedResp['productIds']));
-      }
-    } catch (err) {
-      if (kDebugMode) {
-        print('MarketService buy: $err');
-      }
-    } finally {
-      client.close();
-    }
-    return buyResponse;
   }
 
   // New purchase in a single request: cash, paid with the client credit when

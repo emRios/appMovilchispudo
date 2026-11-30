@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:planck/constants/constants.dart';
 import 'package:planck/constants/types_constant.dart';
 import 'package:planck/src/models/address_model.dart';
+import 'package:planck/src/models/checkout_model.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
 import 'package:planck/src/models/quote_model.dart';
@@ -35,9 +36,20 @@ class CartSummaryModel {
 
   // Body of POST client/market/checkout: no prices, delivery fee or payment
   // trace (the server rejects unknown fields). Cash never uses the credit.
+  // With a card (step 14), the "card" block goes only in the request: it is
+  // never part of what is saved on the phone (checkoutJson).
   Object toHttpBodyCheckout(AddressModel address, int payment, bool useCredit,
-          String purchaseKey) =>
+          String purchaseKey,
+          {CheckoutCard? card}) =>
       jsonEncode({
+        ...checkoutJson(address, payment, useCredit, purchaseKey),
+        if (card != null) "card": card.toJson(),
+      });
+
+  // The purchase without the card.
+  Map<String, dynamic> checkoutJson(AddressModel address, int payment,
+          bool useCredit, String purchaseKey) =>
+      {
         "store": {"id": fee.storeId},
         "products": List<dynamic>.from(products.map(
             (x) => {"id": x.id, "number": x.number, "note": x.note})),
@@ -50,7 +62,7 @@ class CartSummaryModel {
         "useCredit": payment == TypesPayment.cash ? false : useCredit,
         "total": double.parse(total.toStringAsFixed(kCoinDecimals)),
         "purchaseKey": purchaseKey,
-      });
+      };
 
   // The server ignores the prices of the products and the delivery fee, and
   // compares "total" with its own (6003 when they differ).

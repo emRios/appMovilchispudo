@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:planck/constants/code_error_constant.dart';
 import 'package:planck/src/models/address_model.dart';
 import 'package:planck/src/models/cart_summary_model.dart';
+import 'package:planck/src/models/checkout_model.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
 import 'package:planck/src/models/quote_model.dart';
@@ -286,4 +287,231 @@ void main() {
       expect(MarketService().checkoutTimeout, kCheckoutTimeout);
     });
   });
+
+  // Contract of step 12 of the server
+  // (../appServerchispudo/docs/Chispudo_Contrato_Tarjeta_Compra_Nueva_Paso12.md).
+  group('checkout with card: body', () {
+    test('adds the card block with its four fields and nothing else',
+        () async {
+      final List<http.Request> sent = [];
+      await _service(201, _cardCreatedJson, sent: sent)
+          .checkout(_summary(), _address, 6002, false, _key, card: _card);
+      final body = jsonDecode(sent.single.body);
+
+      expect(body["card"], {
+        "cardNumber": "4000 0000 0000 0002",
+        "expiryDate": "12/30",
+        "cvvCode": "123",
+        "cardHolderName": "Nombre del titular",
+      });
+      expect(body.containsKey("AmountTrans"), isFalse);
+      expect(body.containsKey("isCvvFocused"), isFalse);
+      expect(body["useCredit"], isFalse);
+      expect(body["purchaseKey"], _key);
+    });
+
+    test('without a card there is no card block', () async {
+      final body = await _sentBody(6002, true);
+      expect(body.containsKey("card"), isFalse);
+    });
+
+    test('the purchase saved on the phone never carries the card', () {
+      final json = _summary().checkoutJson(_address, 6002, true, _key);
+      expect(json.containsKey("card"), isFalse);
+      expect(jsonEncode(json), isNot(contains("4000")));
+    });
+
+    test('printing the card shows only its last four digits', () {
+      expect(_card.toString(), 'CheckoutCard(****0002)');
+      expect('$_card', isNot(contains('123')));
+      expect('$_card', isNot(contains('Nombre')));
+    });
+  });
+
+  group('checkout with card: answers', () {
+    test('201 with receipt: reads every field of the receipt', () async {
+      final response = await _service(201, _cardCreatedJson)
+          .checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.isCreated, isTrue);
+      expect(response.paymentSplit!.credit, 10);
+      expect(response.paymentSplit!.card, 16.25);
+      final receipt = response.receipt!;
+      expect(receipt.traceNumber, '900061');
+      expect(receipt.referenceNumber, '555555555555');
+      expect(receipt.authorizationCode, '666666');
+      expect(receipt.amount, 16.25);
+      expect(receipt.cardLast4, '0002');
+      expect(receipt.chargedAt, DateTime.utc(2026, 11, 29, 18, 20, 31, 512));
+      expect(receipt.affiliation, '20240528');
+      expect(receipt.terminal, '28052024');
+    });
+
+    test('201 whose receipt cannot be read: the order is still created',
+        () async {
+      final json = jsonDecode(jsonEncode(_cardCreatedJson));
+      json["receipt"] = {"traceNumber": 900061};
+      final response = await _service(201, json)
+          .checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.isCreated, isTrue);
+      expect(response.noAnswer, isFalse);
+      expect(response.receipt, isNull);
+    });
+
+    test('201 without receipt (the credit covered all): no receipt', () async {
+      final response = await _service(201, _createdJson)
+          .checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.isCreated, isTrue);
+      expect(response.receipt, isNull);
+    });
+
+    test('6007: below the minimum, with the minimum', () async {
+      final response = await _service(400, {
+        "codeError": 6007,
+        "message": "The amount to charge to the card is below the minimum",
+        "minimum": 1
+      }).checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.isCreated, isFalse);
+      expect(response.codeError, CodeError.cardBelowMinimum);
+      expect(response.minimum, 1.0);
+    });
+
+    test('6008: card rejected, with the code of the bank', () async {
+      final response = await _service(400, {
+        "codeError": 6008,
+        "message": "The card was rejected",
+        "responseCode": "05"
+      }).checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.codeError, CodeError.cardRejected);
+      expect(response.responseCode, '05');
+      expect(response.orderId, isNull);
+    });
+
+    test('6009: not charged', () async {
+      final response = await _service(400, {
+        "codeError": 6009,
+        "message": "The card was not charged"
+      }).checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.codeError, CodeError.cardNotCharged);
+      expect(response.noAnswer, isFalse);
+    });
+
+    test('6010: payment in doubt, with the order number', () async {
+      final response = await _service(400, {
+        "codeError": 6010,
+        "message":
+            "The result of the card payment is unknown: an administrator will review it",
+        "orderId": 41
+      }).checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.codeError, CodeError.paymentInDoubt);
+      expect(response.orderId, 41);
+      expect(response.isCreated, isFalse);
+    });
+
+    test('6011: purchase in progress, with the order number', () async {
+      final response = await _service(400, {
+        "codeError": 6011,
+        "message": "The purchase is still being processed",
+        "orderId": 41
+      }).checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.codeError, CodeError.purchaseInProgress);
+      expect(response.orderId, 41);
+      expect(response.isCreated, isFalse);
+    });
+  });
+
+  group('asking for the result of a saved purchase', () {
+    test('sends the saved purchase as it is, without a card', () async {
+      final List<http.Request> sent = [];
+      final saved = {
+        ..._summary().checkoutJson(_address, 6002, false, _key),
+      };
+      final response =
+          await _service(201, _cardCreatedJson, sent: sent).repeatCheckout(saved);
+
+      expect(sent.single.url.path, endsWith('client/market/checkout'));
+      expect(jsonDecode(sent.single.body), saved);
+      expect(response.isCreated, isTrue);
+      expect(response.receipt!.traceNumber, '900061');
+    });
+
+    test('it never charges, so it waits like cash, not like the card',
+        () async {
+      final service = MarketService(
+          checkoutTimeout: const Duration(milliseconds: 50),
+          cardCheckoutTimeout: const Duration(seconds: 5),
+          newClient: () => MockClient((request) =>
+              Completer<http.Response>().future));
+      final response = await service
+          .repeatCheckout(_summary().checkoutJson(_address, 6002, false, _key));
+
+      expect(response.noAnswer, isTrue);
+    });
+  });
+
+  group('checkout with card: time limit', () {
+    test('the purchase with a card waits 200 seconds', () {
+      expect(kCardCheckoutTimeout, const Duration(seconds: 200));
+      expect(MarketService().cardCheckoutTimeout, kCardCheckoutTimeout);
+    });
+
+    test('with a card it does not stop at the limit of cash and credit',
+        () async {
+      final service = MarketService(
+          checkoutTimeout: const Duration(milliseconds: 20),
+          cardCheckoutTimeout: const Duration(seconds: 5),
+          newClient: () => MockClient((request) async {
+                await Future<void>.delayed(const Duration(milliseconds: 100));
+                return http.Response(jsonEncode(_cardCreatedJson), 201,
+                    headers: {
+                      'content-type': 'application/json; charset=utf-8'
+                    });
+              }));
+      final response = await service
+          .checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.noAnswer, isFalse);
+      expect(response.isCreated, isTrue);
+    });
+
+    test('with a card, past its own limit: noAnswer', () async {
+      final service = MarketService(
+          checkoutTimeout: const Duration(seconds: 5),
+          cardCheckoutTimeout: const Duration(milliseconds: 50),
+          newClient: () => MockClient((request) =>
+              Completer<http.Response>().future));
+      final response = await service
+          .checkout(_summary(), _address, 6002, true, _key, card: _card);
+
+      expect(response.noAnswer, isTrue);
+    });
+  });
 }
+
+const CheckoutCard _card = CheckoutCard(
+    cardNumber: '4000 0000 0000 0002',
+    expiryDate: '12/30',
+    cvvCode: '123',
+    cardHolderName: 'Nombre del titular');
+
+final Map<String, dynamic> _cardCreatedJson = {
+  ..._createdJson,
+  "paymentSplit": {"credit": 10, "card": 16.25, "cash": 0},
+  "receipt": {
+    "traceNumber": "900061",
+    "referenceNumber": "555555555555",
+    "authorizationCode": "666666",
+    "amount": 16.25,
+    "cardLast4": "0002",
+    "chargedAt": "2026-11-29T18:20:31.512Z",
+    "affiliation": "20240528",
+    "terminal": "28052024"
+  }
+};

@@ -188,21 +188,15 @@ class CreditCardView extends State<CreditCard> {
                               }
                               Navigator.of(context).pop();
                             } else {
+                              // The form stays open so the customer can fix
+                              // the card (completing it here with null made
+                              // the next valid card be ignored).
                               String errorMessage =
                                   cardNumberValidation ?? expiryDateValidation!;
                               _showInvalidDialog(context, errorMessage);
-
-                              if (!widget.completer.isCompleted) {
-                                widget.completer.complete(
-                                    null); // Indica que la validación no fue exitosa
-                              }
                             }
                           } else {
                             _showInvalidDialog(context, 'invalid!');
-                            if (!widget.completer.isCompleted) {
-                              widget.completer.complete(
-                                  null); // Indica que la validación no fue exitosa
-                            }
                           }
                         } catch (e) {
                           // Si ocurre algún error inesperado, manejarlo aquí

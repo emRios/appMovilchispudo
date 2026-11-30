@@ -1671,13 +1671,13 @@ class S {
     );
   }
 
-  /// `For now, to keep your credit, pay in cash.`
-  String get mCardWithoutCredit {
+  /// `What is left for the card ({card}) is below {minimum}. Pay in cash or switch off the credit to pay everything by card.`
+  String mCardBelowMinimum(Object card, Object minimum) {
     return Intl.message(
-      'For now, to keep your credit, pay in cash.',
-      name: 'mCardWithoutCredit',
+      'What is left for the card ($card) is below $minimum. Pay in cash or switch off the credit to pay everything by card.',
+      name: 'mCardBelowMinimum',
       desc: '',
-      args: [],
+      args: [card, minimum],
     );
   }
 
@@ -1740,6 +1740,236 @@ class S {
       args: [],
     );
   }
+  /// `Processing the card payment. It can take up to 3 minutes; do not close the app.`
+  String get mChargingCard {
+    return Intl.message(
+      'Processing the card payment. It can take up to 3 minutes; do not close the app.',
+      name: 'mChargingCard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checking how your previous card payment ended…`
+  String get mCheckingPreviousCardPayment {
+    return Intl.message(
+      'Checking how your previous card payment ended…',
+      name: 'mCheckingPreviousCardPayment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your previous card payment did go through: order {orderId}. Nothing was charged again.`
+  String mPreviousCardPaymentDone(Object orderId) {
+    return Intl.message(
+      'Your previous card payment did go through: order $orderId. Nothing was charged again.',
+      name: 'mPreviousCardPaymentDone',
+      desc: '',
+      args: [orderId],
+    );
+  }
+
+  /// `We do not know yet how your previous card payment ended. No new payment was sent; check your connection and try again.`
+  String get mPreviousCardPaymentUnknown {
+    return Intl.message(
+      'We do not know yet how your previous card payment ended. No new payment was sent; check your connection and try again.',
+      name: 'mPreviousCardPaymentUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `We do not know whether your card was charged. Do not pay again: when you press "Pay", the app will first check how it ended.`
+  String get mCardPaymentNoAnswer {
+    return Intl.message(
+      'We do not know whether your card was charged. Do not pay again: when you press "Pay", the app will first check how it ended.',
+      name: 'mCardPaymentNoAnswer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The bank rejected the card. Nothing was charged. You can try another card or pay in cash.`
+  String get mCardRejected {
+    return Intl.message(
+      'The bank rejected the card. Nothing was charged. You can try another card or pay in cash.',
+      name: 'mCardRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The bank rejected the card (code {code}). Nothing was charged. You can try another card or pay in cash.`
+  String mCardRejectedWithCode(Object code) {
+    return Intl.message(
+      'The bank rejected the card (code $code). Nothing was charged. You can try another card or pay in cash.',
+      name: 'mCardRejectedWithCode',
+      desc: '',
+      args: [code],
+    );
+  }
+
+  /// `The card could not be charged and nothing was charged. You can try again.`
+  String get mCardNotCharged {
+    return Intl.message(
+      'The card could not be charged and nothing was charged. You can try again.',
+      name: 'mCardNotCharged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `We do not know whether your payment went through`
+  String get tPaymentInDoubt {
+    return Intl.message(
+      'We do not know whether your payment went through',
+      name: 'tPaymentInDoubt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `We do not know whether the payment of order {orderId} was charged. An administrator will review it. Do not pay this order again.`
+  String mPaymentInDoubt(Object orderId) {
+    return Intl.message(
+      'We do not know whether the payment of order $orderId was charged. An administrator will review it. Do not pay this order again.',
+      name: 'mPaymentInDoubt',
+      desc: '',
+      args: [orderId],
+    );
+  }
+
+  /// `We do not know whether your card payment was charged. An administrator will review it. Do not pay again.`
+  String get mPaymentInDoubtNoOrder {
+    return Intl.message(
+      'We do not know whether your card payment was charged. An administrator will review it. Do not pay again.',
+      name: 'mPaymentInDoubtNoOrder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Payment approved`
+  String get tPaymentApproved {
+    return Intl.message(
+      'Payment approved',
+      name: 'tPaymentApproved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Order`
+  String get lOrderNumber {
+    return Intl.message(
+      'Order',
+      name: 'lOrderNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Card`
+  String get lCard {
+    return Intl.message(
+      'Card',
+      name: 'lCard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Authorization number`
+  String get lAuthorizationCode {
+    return Intl.message(
+      'Authorization number',
+      name: 'lAuthorizationCode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reference number`
+  String get lReferenceNumber {
+    return Intl.message(
+      'Reference number',
+      name: 'lReferenceNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Audit number`
+  String get lAuditNumber {
+    return Intl.message(
+      'Audit number',
+      name: 'lAuditNumber',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Date and time`
+  String get lChargedAt {
+    return Intl.message(
+      'Date and time',
+      name: 'lChargedAt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Merchant affiliation`
+  String get lAffiliation {
+    return Intl.message(
+      'Merchant affiliation',
+      name: 'lAffiliation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Terminal`
+  String get lTerminal {
+    return Intl.message(
+      'Terminal',
+      name: 'lTerminal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download receipt`
+  String get bDownloadReceipt {
+    return Intl.message(
+      'Download receipt',
+      name: 'bDownloadReceipt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The receipt was saved in Downloads.`
+  String get mReceiptSaved {
+    return Intl.message(
+      'The receipt was saved in Downloads.',
+      name: 'mReceiptSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The receipt could not be saved.`
+  String get mReceiptNotSaved {
+    return Intl.message(
+      'The receipt could not be saved.',
+      name: 'mReceiptNotSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -16,6 +16,7 @@ import 'package:planck/src/models/delivery_cost_response.dart';
 import 'package:planck/src/models/fee_model.dart';
 import 'package:planck/src/models/product_model.dart';
 import 'package:planck/src/models/quote_model.dart';
+import 'package:planck/src/provider/card_attempt_store.dart';
 import 'package:planck/src/provider/db_provider.dart';
 import 'package:planck/src/provider/preferences_provider.dart';
 import 'package:planck/src/provider/purchase_key_store.dart';
@@ -31,6 +32,10 @@ import '../../services/pdfGenerator.dart';
 
 // Result of quoting again right before charging.
 enum QuoteCheck { samePrice, priceChanged, productsRemoved, storeClosed, failed }
+
+// What a long wait of the summary is for (step 14): charging the card, or
+// asking for the result of the previous purchase with a card.
+enum CardWait { none, charging, checking }
 
 // Times the quote is asked again after removing unavailable products.
 const int _maxQuoteAttempts = 3;
@@ -242,33 +247,56 @@ class CartSummaryController extends ChangeNotifier {
   }
 
   final PurchaseKeyStore _purchaseKeys = PurchaseKeyStore();
+  final CardAttemptStore _cardAttempts = CardAttemptStore();
 
-  // New purchase in a single request (POST client/market/checkout): cash, or
-  // "pay by card" with the credit switched on and covering the whole order.
-  // Like buy(): only an order that was created empties the cart; with 6003
-  // the summary takes the new quote, with 6004 the products leave the cart,
-  // and with 6005 the credit is read again (it may have changed).
-  Future<CheckoutResponse> checkout(int typePayment) async {
+  // New purchase in a single request (POST client/market/checkout): cash,
+  // "pay by card" with the credit covering the whole order, or with a card
+  // for what the credit does not cover (step 14). Like buy(): only an order
+  // that was created empties the cart; with 6003 the summary takes the new
+  // quote, with 6004 the products leave the cart, and with 6005, 6007, 6008
+  // and 6009 the credit is read again (it may have changed, or the server
+  // gave it back).
+  //
+  // With a card, the purchase (without the card) is saved on the phone with
+  // its key before each request, and cleared only with a final answer
+  // (settlesCardAttempt): see checkCardAttempt.
+  Future<CheckoutResponse> checkout(int typePayment,
+      {CheckoutCard? card}) async {
     final CartSummaryModel? current = summary;
     if (_address == null || current == null || current.quote == null) {
       return CheckoutResponse(codeError: CodeError.unknown);
     }
+    if (card != null) _cardWait = CardWait.charging;
     inAsyncCall = true;
+    final int userId = PreferencesProvider().user.id;
     final bool credit = typePayment != TypesPayment.cash && _useCredit;
     final String purchase = PurchaseKeyStore.purchaseOf(
-        PreferencesProvider().user.id,
+        userId,
         current.fee.storeId,
         typePayment,
         current.products.map((p) => MapEntry(p.id, p.number)),
         address: _address!.address,
         latitude: _address!.location.x,
         longitude: _address!.location.y);
-    CheckoutResponse response = await sendCheckout(
-        _purchaseKeys,
-        purchase,
-        (purchaseKey) => marketService.checkout(
-            current, _address!, typePayment, credit, purchaseKey));
-    if (response.isCreated) {
+    CheckoutResponse response =
+        await sendCheckout(_purchaseKeys, purchase, (purchaseKey) async {
+      if (card != null) {
+        await _cardAttempts.save(userId, purchaseKey,
+            current.checkoutJson(_address!, typePayment, credit, purchaseKey));
+      }
+      return marketService.checkout(
+          current, _address!, typePayment, credit, purchaseKey,
+          card: card);
+    });
+    if (card != null && settlesCardAttempt(response)) {
+      await _cardAttempts.clear(userId);
+    }
+    final bool inDoubt =
+        response.codeError == CodeError.paymentInDoubt && !response.noAnswer;
+    if (response.isCreated || inDoubt) {
+      // In doubt, the order stays on the server waiting for an
+      // administrator: the cart is emptied so it is not paid again (decided
+      // 2026-11-29).
       await DBProvider.db.deleteProductByCompany(current.fee.companyId);
     } else if (response.codeError == CodeError.priceChanged &&
         response.quote != null) {
@@ -277,11 +305,63 @@ class CartSummaryController extends ChangeNotifier {
         await _removeProducts(response.productIds)) {
       await _loadSummary();
       _productsRemoved = true;
-    } else if (response.codeError == CodeError.cardRequired) {
+    } else if (const [
+      CodeError.cardRequired,
+      CodeError.cardBelowMinimum,
+      CodeError.cardRejected,
+      CodeError.cardNotCharged,
+    ].contains(response.codeError)) {
       await loadBalance();
     }
+    _cardWait = CardWait.none;
     inAsyncCall = false;
     return response;
+  }
+
+  CardWait _cardWait = CardWait.none;
+
+  // What the loading is waiting for, so the summary can say it: charging
+  // the card, or asking for the result of the previous purchase with a card
+  // (both can take minutes).
+  CardWait get cardWait => _cardWait;
+
+  // Before a new payment: the result of the purchase with a card that was
+  // saved on the phone without a final answer (checkCardAttempt). When it
+  // was created, the products of its company leave the cart if they are
+  // still there.
+  Future<CardAttemptCheck> checkPendingCardAttempt() async {
+    _cardWait = CardWait.checking;
+    inAsyncCall = true;
+    final CardAttemptCheck check = await checkCardAttempt(_cardAttempts,
+        PreferencesProvider().user.id, marketService.repeatCheckout);
+    if (check.state == CardAttemptState.created && summary != null) {
+      final int? storeId = check.response?.quote?.storeId;
+      if (storeId == summary!.fee.storeId) {
+        await DBProvider.db.deleteProductByCompany(summary!.fee.companyId);
+      }
+    }
+    _cardWait = CardWait.none;
+    inAsyncCall = false;
+    return check;
+  }
+
+  bool _paying = false;
+
+  // A payment is going on (from "Pay" until its last answer): "Pay" cannot
+  // be pressed again, not even before the loading starts.
+  bool get paying => _paying;
+
+  // False when a payment is already going on.
+  bool startPaying() {
+    if (_paying) return false;
+    _paying = true;
+    notifyListeners();
+    return true;
+  }
+
+  void endPaying() {
+    _paying = false;
+    notifyListeners();
   }
 
   bool _useCredit = true;
@@ -311,19 +391,28 @@ class CartSummaryController extends ChangeNotifier {
       credit: money,
       total: total);
 
-  // Whether the purchase goes by the new route: cash, or "pay by card" with
-  // the credit covering the whole order. Otherwise the card is charged by the
-  // old flow (until step 14 of the payment cycle).
+  // Whether the purchase goes by the new route: since step 14, always (cash
+  // and "pay by card").
   bool usesCheckout(int typePayment) => usesCheckoutFor(
       typePayment: typePayment,
       useCredit: _useCredit,
       credit: money,
       total: total);
 
-  // "Pay by card" with the credit switched off cannot be paid until step 14:
-  // the old card flow always takes the credit first (decided 2026-11-29).
-  bool cardWithoutCreditBlocked(int typePayment) =>
-      typePayment == TypesPayment.money && !_useCredit;
+  // What the card is charged: with the switch off, the whole total; with it
+  // on, what the credit does not cover.
+  double cardPart(int typePayment) => cardPartFor(
+      typePayment: typePayment,
+      useCredit: _useCredit,
+      credit: money,
+      total: total);
+
+  // The part of the card is above 0 and below 1 quetzal: it is not sent.
+  bool cardBelowMinimum(int typePayment) => cardBelowMinimumFor(
+      typePayment: typePayment,
+      useCredit: _useCredit,
+      credit: money,
+      total: total);
 
   // Total of the server quote.
   double get total => summary?.total ?? 0;

@@ -53,8 +53,63 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m12(company) =>
       "Your cart has products from ${company}. Empty it and add this one?";
 
+  static String m13(card, minimum) =>
+      "What is left for the card (${card}) is below ${minimum}. Pay in cash or switch off the credit to pay everything by card.";
+
+  static String m14(orderId) =>
+      "Your previous card payment did go through: order ${orderId}. Nothing was charged again.";
+
+  static String m15(code) =>
+      "The bank rejected the card (code ${code}). Nothing was charged. You can try another card or pay in cash.";
+
+  static String m16(orderId) =>
+      "We do not know whether the payment of order ${orderId} was charged. An administrator will review it. Do not pay this order again.";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+        "tPaymentApproved":
+            MessageLookupByLibrary.simpleMessage("Payment approved"),
+        "lOrderNumber":
+            MessageLookupByLibrary.simpleMessage("Order"),
+        "lCard":
+            MessageLookupByLibrary.simpleMessage("Card"),
+        "lAuthorizationCode":
+            MessageLookupByLibrary.simpleMessage("Authorization number"),
+        "lReferenceNumber":
+            MessageLookupByLibrary.simpleMessage("Reference number"),
+        "lAuditNumber":
+            MessageLookupByLibrary.simpleMessage("Audit number"),
+        "lChargedAt":
+            MessageLookupByLibrary.simpleMessage("Date and time"),
+        "lAffiliation":
+            MessageLookupByLibrary.simpleMessage("Merchant affiliation"),
+        "lTerminal":
+            MessageLookupByLibrary.simpleMessage("Terminal"),
+        "bDownloadReceipt":
+            MessageLookupByLibrary.simpleMessage("Download receipt"),
+        "mReceiptSaved":
+            MessageLookupByLibrary.simpleMessage("The receipt was saved in Downloads."),
+        "mReceiptNotSaved":
+            MessageLookupByLibrary.simpleMessage("The receipt could not be saved."),
+        "mChargingCard":
+            MessageLookupByLibrary.simpleMessage("Processing the card payment. It can take up to 3 minutes; do not close the app."),
+        "mCheckingPreviousCardPayment":
+            MessageLookupByLibrary.simpleMessage("Checking how your previous card payment ended…"),
+        "mPreviousCardPaymentDone": m14,
+        "mPreviousCardPaymentUnknown":
+            MessageLookupByLibrary.simpleMessage("We do not know yet how your previous card payment ended. No new payment was sent; check your connection and try again."),
+        "mCardPaymentNoAnswer":
+            MessageLookupByLibrary.simpleMessage("We do not know whether your card was charged. Do not pay again: when you press \"Pay\", the app will first check how it ended."),
+        "mCardRejected":
+            MessageLookupByLibrary.simpleMessage("The bank rejected the card. Nothing was charged. You can try another card or pay in cash."),
+        "mCardRejectedWithCode": m15,
+        "mCardNotCharged":
+            MessageLookupByLibrary.simpleMessage("The card could not be charged and nothing was charged. You can try again."),
+        "tPaymentInDoubt":
+            MessageLookupByLibrary.simpleMessage("We do not know whether your payment went through"),
+        "mPaymentInDoubt": m16,
+        "mPaymentInDoubtNoOrder":
+            MessageLookupByLibrary.simpleMessage("We do not know whether your card payment was charged. An administrator will review it. Do not pay again."),
         "mCheckoutNoAnswer":
             MessageLookupByLibrary.simpleMessage("We do not know whether your order was created. Check \"Orders\" before paying again."),
         "mCreditNotEnough":
@@ -81,8 +136,7 @@ class MessageLookup extends MessageLookupByLibrary {
             MessageLookupByLibrary.simpleMessage("In cash to the delivery person"),
         "lWithCard":
             MessageLookupByLibrary.simpleMessage("By card"),
-        "mCardWithoutCredit":
-            MessageLookupByLibrary.simpleMessage("For now, to keep your credit, pay in cash."),
+        "mCardBelowMinimum": m13,
         "bAccept": MessageLookupByLibrary.simpleMessage("Accept"),
         "bCancel": MessageLookupByLibrary.simpleMessage("Cancel"),
         "bChangePassword":

@@ -40,4 +40,24 @@ class CodeError {
 
   //The purchase key was already used for a different purchase (new purchase).
   static const int purchaseKeyUsed = 6006;
+
+  //What is left to charge to the card is above 0 and below the minimum (1
+  //quetzal). The response brings "minimum". Nothing was saved.
+  static const int cardBelowMinimum = 6007;
+
+  //The bank rejected the card; nothing was charged. The response brings the
+  //"responseCode" of the bank. The purchase key is spent.
+  static const int cardRejected = 6008;
+
+  //The card was not charged and the purchase can be tried again. The purchase
+  //key is spent.
+  static const int cardNotCharged = 6009;
+
+  //It is not known whether the card was charged: an administrator reviews it.
+  //The response brings "orderId". The purchase key is spent; never retry.
+  static const int paymentInDoubt = 6010;
+
+  //The first request with this purchase key is still charging the card. The
+  //response brings "orderId". Wait and repeat with the same key.
+  static const int purchaseInProgress = 6011;
 }

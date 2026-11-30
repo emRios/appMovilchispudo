@@ -29,22 +29,30 @@ const _urlQuote = 'client/market/quote';
 const _urlQualify = 'client/market/qualify';
 const _urlCheckout = 'client/market/checkout';
 
-// Time the new purchase waits for the answer of the server. Cash and credit
-// answer at once; the card (step 14 of the payment cycle) will need at least
-// 2 minutes, because a sale without answer takes 60 seconds plus the reversal.
+// Time the new purchase waits for the answer of the server in cash or with
+// the credit covering the order: they answer at once.
 const Duration kCheckoutTimeout = Duration(seconds: 30);
+
+// Time the new purchase waits when it carries a card (step 14 of the payment
+// cycle). A sale without answer takes 60 seconds plus a reversal that may
+// wait 60 more, and in rare cases a void: about 3 minutes. The contract of
+// step 12 asks for at least 2 minutes and recommends 200 seconds.
+const Duration kCardCheckoutTimeout = Duration(seconds: 200);
 
 class MarketService {
   // newClient lets the tests answer the requests (quote, purchase and
   // delivery cost) without a server.
   MarketService(
       {http.Client Function()? newClient,
-      this.checkoutTimeout = kCheckoutTimeout})
+      this.checkoutTimeout = kCheckoutTimeout,
+      this.cardCheckoutTimeout = kCardCheckoutTimeout})
       : _newClient = newClient ?? http.Client.new;
 
   final http.Client Function() _newClient;
 
   final Duration checkoutTimeout;
+
+  final Duration cardCheckoutTimeout;
 
   final prefs = PreferencesProvider();
 
@@ -248,13 +256,28 @@ class MarketService {
     return buyResponse;
   }
 
-  // New purchase in a single request: cash, or paid with the client credit
-  // when it covers the whole order. Without a readable answer, noAnswer is
-  // true: the order may have been created, and repeating the request with the
-  // same purchase key returns it without creating another one.
+  // New purchase in a single request: cash, paid with the client credit when
+  // it covers the whole order, or with a card for what the credit does not
+  // cover (then it waits cardCheckoutTimeout). Without a readable answer,
+  // noAnswer is true: the order may have been created, and repeating the
+  // request with the same purchase key returns its result without creating
+  // another order or charging twice. The card is never logged.
   Future<CheckoutResponse> checkout(CartSummaryModel cartSummary,
-      AddressModel address, int payment, bool useCredit,
-      String purchaseKey) async {
+          AddressModel address, int payment, bool useCredit, String purchaseKey,
+          {CheckoutCard? card}) =>
+      _postCheckout(
+          cartSummary.toHttpBodyCheckout(
+              address, payment, useCredit, purchaseKey,
+              card: card),
+          card == null ? checkoutTimeout : cardCheckoutTimeout);
+
+  // Sends again a purchase saved on the phone (without the card), to learn
+  // the result of its key (checkCardAttempt). It carries no card, so it never
+  // charges: a known key returns its result, an unknown one a rejection.
+  Future<CheckoutResponse> repeatCheckout(Map<String, dynamic> purchase) =>
+      _postCheckout(jsonEncode(purchase), checkoutTimeout);
+
+  Future<CheckoutResponse> _postCheckout(Object body, Duration timeout) async {
     var client = _newClient();
     try {
       final resp = await client
@@ -263,9 +286,8 @@ class MarketService {
                 'Authorization': 'Bearer ${prefs.token}',
                 'Content-Type': 'application/json; charset=UTF-8',
               },
-              body: cartSummary.toHttpBodyCheckout(
-                  address, payment, useCredit, purchaseKey))
-          .timeout(checkoutTimeout);
+              body: body)
+          .timeout(timeout);
       dynamic decodedResp;
       try {
         decodedResp = json.decode(resp.body);
@@ -279,16 +301,14 @@ class MarketService {
             CheckoutResponse(codeError: CodeError.unknown, noAnswer: true);
       }
       if (decodedResp is Map && decodedResp['codeError'] is int) {
-        return CheckoutResponse(
-            codeError: decodedResp['codeError'],
-            quote: QuoteModel.tryParse(decodedResp['quote']),
-            productIds: readProductIds(decodedResp['productIds']));
+        return CheckoutResponse.rejected(decodedResp);
       }
       return CheckoutResponse(codeError: CodeError.unknown);
     } catch (err) {
-      // Time out or no network: the order may have been created.
+      // Time out or no network: the order may have been created. Only the
+      // kind of error is printed, never the request.
       if (kDebugMode) {
-        print('MarketService checkout: $err');
+        print('MarketService checkout: ${err.runtimeType}');
       }
       return CheckoutResponse(codeError: CodeError.unknown, noAnswer: true);
     } finally {

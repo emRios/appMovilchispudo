@@ -53,8 +53,63 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m12(company) =>
       "Tu carrito tiene productos de ${company}. ¿Vaciarlo y añadir este?";
 
+  static String m13(card, minimum) =>
+      "Lo que queda para la tarjeta (${card}) es menor que ${minimum}. Paga en efectivo o apaga el crédito para pagar todo con tarjeta.";
+
+  static String m14(orderId) =>
+      "Tu pago anterior con tarjeta sí se completó: pedido ${orderId}. No se cobró de nuevo.";
+
+  static String m15(code) =>
+      "El banco rechazó la tarjeta (código ${code}). No se cobró nada. Puedes intentar con otra tarjeta o pagar en efectivo.";
+
+  static String m16(orderId) =>
+      "No sabemos si se cobró el pago del pedido ${orderId}. Un administrador lo revisará. No vuelvas a pagar este pedido.";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+        "tPaymentApproved":
+            MessageLookupByLibrary.simpleMessage("Pago aprobado"),
+        "lOrderNumber":
+            MessageLookupByLibrary.simpleMessage("Pedido"),
+        "lCard":
+            MessageLookupByLibrary.simpleMessage("Tarjeta"),
+        "lAuthorizationCode":
+            MessageLookupByLibrary.simpleMessage("Número de autorización"),
+        "lReferenceNumber":
+            MessageLookupByLibrary.simpleMessage("Número de referencia"),
+        "lAuditNumber":
+            MessageLookupByLibrary.simpleMessage("Número de auditoría"),
+        "lChargedAt":
+            MessageLookupByLibrary.simpleMessage("Fecha y hora"),
+        "lAffiliation":
+            MessageLookupByLibrary.simpleMessage("Afiliación del comercio"),
+        "lTerminal":
+            MessageLookupByLibrary.simpleMessage("Terminal"),
+        "bDownloadReceipt":
+            MessageLookupByLibrary.simpleMessage("Descargar comprobante"),
+        "mReceiptSaved":
+            MessageLookupByLibrary.simpleMessage("El comprobante se guardó en Descargas."),
+        "mReceiptNotSaved":
+            MessageLookupByLibrary.simpleMessage("No se pudo guardar el comprobante."),
+        "mChargingCard":
+            MessageLookupByLibrary.simpleMessage("Procesando el pago con tarjeta. Puede tardar hasta 3 minutos; no cierres la app."),
+        "mCheckingPreviousCardPayment":
+            MessageLookupByLibrary.simpleMessage("Consultando cómo terminó tu pago anterior con tarjeta…"),
+        "mPreviousCardPaymentDone": m14,
+        "mPreviousCardPaymentUnknown":
+            MessageLookupByLibrary.simpleMessage("Todavía no sabemos cómo terminó tu pago anterior con tarjeta. No se envió ningún pago nuevo; revisa tu conexión e inténtalo de nuevo."),
+        "mCardPaymentNoAnswer":
+            MessageLookupByLibrary.simpleMessage("No sabemos si se cobró tu tarjeta. No vuelvas a pagar: al pulsar «Pagar», la app consultará primero cómo terminó."),
+        "mCardRejected":
+            MessageLookupByLibrary.simpleMessage("El banco rechazó la tarjeta. No se cobró nada. Puedes intentar con otra tarjeta o pagar en efectivo."),
+        "mCardRejectedWithCode": m15,
+        "mCardNotCharged":
+            MessageLookupByLibrary.simpleMessage("No se pudo cobrar la tarjeta y no se cobró nada. Puedes intentarlo de nuevo."),
+        "tPaymentInDoubt":
+            MessageLookupByLibrary.simpleMessage("No sabemos si se cobró tu pago"),
+        "mPaymentInDoubt": m16,
+        "mPaymentInDoubtNoOrder":
+            MessageLookupByLibrary.simpleMessage("No sabemos si se cobró tu pago con tarjeta. Un administrador lo revisará. No vuelvas a pagar."),
         "mCheckoutNoAnswer":
             MessageLookupByLibrary.simpleMessage("No sabemos si tu pedido se creó. Revisa «Pedidos» antes de volver a pagar."),
         "mCreditNotEnough":
@@ -81,8 +136,7 @@ class MessageLookup extends MessageLookupByLibrary {
             MessageLookupByLibrary.simpleMessage("En efectivo al repartidor"),
         "lWithCard":
             MessageLookupByLibrary.simpleMessage("Con tarjeta"),
-        "mCardWithoutCredit":
-            MessageLookupByLibrary.simpleMessage("Por ahora, para no usar tu crédito paga en efectivo."),
+        "mCardBelowMinimum": m13,
         "bAccept": MessageLookupByLibrary.simpleMessage("Aceptar"),
         "bCancel": MessageLookupByLibrary.simpleMessage("Cancelar"),
         "bChangePassword":
